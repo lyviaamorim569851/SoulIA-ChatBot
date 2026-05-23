@@ -7,7 +7,8 @@ mkdir -p /usr/src/app/node-red/credentials
 if [ ! -f /usr/src/app/node-red/credentials/flows_cred.json ]; then
   echo '{}' > /usr/src/app/node-red/credentials/flows_cred.json
 fi
-ln -sf /usr/src/app/node-red/credentials/flows_cred.json /usr/src/app/node-red/flows_cred.json
+rm -f /usr/src/app/node-red/flows_cred.json
+ln -sf /usr/src/app/node-red/credentials/flows_cred.json /usr/src/app/node-red/flows/flows_cred.json
 
 if [ ! -f /workspace/database.db ]; then
   echo "Initializing SQLite database at /workspace/database.db"

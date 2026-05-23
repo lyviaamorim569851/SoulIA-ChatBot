@@ -67,7 +67,7 @@ NODE_RED_CREDENTIAL_SECRET=
 PORT=1880
 ```
 
-Tambem e possivel configurar credenciais diretamente pelo editor do Node-RED. Defina `NODE_RED_CREDENTIAL_SECRET` para criptografar credenciais do Node-RED.
+O fluxo Node-RED usa essas variaveis para Watson Assistant, Speech-to-Text e Text-to-Speech. O token do Telegram tambem deve ficar fora do `flows.json`; configure o bot node pelo editor do Node-RED usando `TELEGRAM_BOT_TOKEN`/credencial do ambiente, mantendo `NODE_RED_CREDENTIAL_SECRET` definido para criptografar credenciais.
 
 ## Rodando com Docker
 
@@ -165,23 +165,98 @@ Telegram
 -> texto vai direto para Watson Assistant
 -> audio e baixado, convertido com FFmpeg e transcrito com Watson STT
 -> Watson Assistant interpreta a intencao
--> Node-RED mapeia a intent para uma consulta SQLite
--> envia resposta em texto pelo Telegram
+-> Node-RED interpreta context.acao/context.template_resposta
+-> Node-RED consulta ou atualiza o SQLite quando necessario
+-> Node-RED substitui variaveis do template vindo do Watson
 -> gera audio com Watson TTS
--> envia resposta em voz pelo Telegram
+-> envia texto e audio pelo Telegram para o chatId original
 ```
 
-Mapeamento principal do `SoulIA-dialog.json`:
+O fluxo aceita mensagens de texto e voz. Voz do Telegram costuma chegar em OGG/Opus; a imagem Docker ja inclui FFmpeg e converte o audio para WAV antes de enviar ao Watson Speech-to-Text.
 
-| Intent Watson | Consulta no banco |
+As principais acoes que o Watson pode enviar em `context.acao` sao:
+
+| Acao Watson | Responsabilidade no Node-RED |
 |---|---|
-| `#missoes` | Missoes disponiveis e progresso do usuario |
-| `#recompensas` | Recompensas, saldo e resgates |
-| `#streak_foguinho` | Ofensiva/foguinho e progresso diario |
-| `#personalizar_avatar` | Avatar, itens disponiveis e inventario |
-| `#dicas_sustentabilidade` | Acoes sustentaveis e dicas |
+| `identificar_usuario` | localizar usuario pelo identificador informado e guardar a sessao do chat |
+| `consultar_status` | buscar usuario, pontos/moedas, foguinho e avatar |
+| `consultar_missoes` | listar missoes e progresso |
+| `consultar_loja` | listar itens da loja e saldo |
+| `consultar_inventario` | listar itens comprados |
+| `consultar_avatar` | buscar avatar, humor e item equipado |
+| `consultar_ofensiva` | buscar login diario/foguinho |
+| `encerrar_sessao` | limpar contexto local do chat |
+| `reiniciar_conversa` | limpar contexto local e reiniciar a sessao do Watson |
 
 Veja a explicacao completa em [DOCUMENTACAO.md](/Users/rodrigopaixao/Projects/Lyvia/SoulAiApp/docs/DOCUMENTACAO.md).
+
+## Watson Dialog
+
+O arquivo recomendado para importacao no Watson Assistant e:
+
+```text
+SoulIA-assistant-telegram-node-red-v1.json
+```
+
+Ele foi baseado no app Java em `apps/Challenge` e contem intents, entidades, templates e acoes para inicio de conversa, cadastro/identificacao, login diario, menu principal, missoes, loja, inventario, equipar item, interacao com avatar, status, reinicio e encerramento.
+
+Para importar:
+
+1. Abra o Watson Assistant.
+2. Crie ou abra o Assistant usado pelo Node-RED.
+3. Importe `SoulIA-assistant-telegram-node-red-v1.json`.
+4. Publique a versao/ambiente do Assistant.
+5. Copie o ID para `WATSON_ASSISTANT_ID` no `.env`.
+
+Na base atual, o identificador de usuario ainda e o e-mail cadastrado no SQLite. Para teste rapido, use:
+
+```text
+lyvia@soulai.com
+```
+
+O Node-RED procura esse e-mail em `usuarios`, salva o `usuario_id` na sessao do chat e usa esse usuario nas consultas seguintes.
+
+As respostas usam variaveis como:
+
+```text
+{{nome_usuario}}
+{{missoes}}
+{{moedas_usuario}}
+{{itens_avatar}}
+{{recompensas}}
+{{acoes_sustentaveis}}
+```
+
+O Watson define a linguagem natural e o Node-RED apenas executa a consulta SQL indicada em `context.acao`, substituindo essas variaveis com os dados do SQLite.
+
+## Telegram
+
+O projeto usa `node-red-contrib-telegrambot`. Em desenvolvimento local, use polling pelo proprio node do Telegram. Para webhook em ambiente publico:
+
+```bash
+curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook?url=https://SEU_DOMINIO/telegram/webhook"
+```
+
+Confirme no editor do Node-RED qual endpoint esta configurado no receiver node antes de registrar o webhook. Se estiver usando polling, remova o webhook:
+
+```bash
+curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/deleteWebhook"
+```
+
+## Como testar
+
+1. Suba o ambiente com `npm run docker:build` e `npm run docker:up`.
+2. Abra `http://127.0.0.1:1880` e confirme que os nodes Watson/Telegram estao com credenciais preenchidas por ambiente.
+3. Envie `/start` ou `reiniciar conversa` no Telegram.
+4. Quando o Watson pedir identificacao, envie `lyvia@soulai.com`.
+5. Teste texto com `ver missões`, `loja`, `inventário`, `ver meu status`, `interagir com avatar` e `encerrar`.
+6. Teste voz enviando um audio curto no Telegram; o fluxo deve baixar o arquivo, converter com FFmpeg, transcrever com Watson STT, consultar o Assistant, gerar TTS e responder com texto e audio.
+
+Se alguma etapa tecnica falhar, o fluxo tenta responder:
+
+```text
+Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?
+```
 
 ## Banco de dados
 
@@ -208,12 +283,15 @@ mensagens_conversa
 O schema inclui dados demonstrativos para:
 
 ```text
+usuario-lyvia
 usuario-demo-soulai
 avatar-demo-soulai
 missoes sustentaveis iniciais
 itens de avatar iniciais
 conversa demonstrativa
 ```
+
+O usuario `Lyvia` possui missoes, inventario, recompensas, ofensiva e acoes realizadas populadas para permitir calculo de pontuacao e progresso no chat.
 
 ## Credenciais e seguranca
 

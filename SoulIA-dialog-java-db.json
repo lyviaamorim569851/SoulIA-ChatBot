@@ -1,0 +1,890 @@
+{
+  "intents": [
+    {
+      "intent": "informar_usuario",
+      "description": "Usuario informa o e-mail cadastrado para o bot reconhecer o perfil no banco.",
+      "examples": [
+        {
+          "text": "lyvia@soulai.com"
+        },
+        {
+          "text": "explorador@soulai.com"
+        },
+        {
+          "text": "meu email e lyvia@soulai.com"
+        },
+        {
+          "text": "meu e-mail é lyvia@soulai.com"
+        },
+        {
+          "text": "email lyvia@soulai.com"
+        },
+        {
+          "text": "entrar com lyvia@soulai.com"
+        },
+        {
+          "text": "pode usar lyvia@soulai.com"
+        },
+        {
+          "text": "sou lyvia@soulai.com"
+        }
+      ]
+    },
+    {
+      "intent": "cadastro_nome",
+      "description": "Usuario informa ou pergunta sobre o cadastro inicial inspirado no fluxo de nome do app Java.",
+      "examples": [
+        {
+          "text": "meu nome e Maria"
+        },
+        {
+          "text": "quero me cadastrar"
+        },
+        {
+          "text": "como eu começo"
+        },
+        {
+          "text": "registrar meu nome"
+        },
+        {
+          "text": "sou novo no SoulAI"
+        },
+        {
+          "text": "criar usuario"
+        },
+        {
+          "text": "cadastrar lyvia@soulai.com"
+        },
+        {
+          "text": "registrar meu email"
+        }
+      ]
+    },
+    {
+      "intent": "login_diario",
+      "description": "Usuario pergunta sobre login diario, ofensiva ou pontos recebidos ao entrar.",
+      "examples": [
+        {
+          "text": "fiz login hoje"
+        },
+        {
+          "text": "registrar meu login diario"
+        },
+        {
+          "text": "ganhei ponto por entrar hoje"
+        },
+        {
+          "text": "qual meu login diario"
+        },
+        {
+          "text": "entrei hoje no app"
+        },
+        {
+          "text": "minha ofensiva de hoje"
+        }
+      ]
+    },
+    {
+      "intent": "menu_principal",
+      "description": "Usuario pede um resumo geral como o menu principal do app Java.",
+      "examples": [
+        {
+          "text": "abrir menu"
+        },
+        {
+          "text": "me mostra meu menu"
+        },
+        {
+          "text": "o que posso fazer"
+        },
+        {
+          "text": "mostrar opcoes"
+        },
+        {
+          "text": "qual meu status"
+        },
+        {
+          "text": "resumo da minha conta"
+        }
+      ]
+    },
+    {
+      "intent": "ver_missoes",
+      "description": "Usuario quer ver missoes, desafios e pontos.",
+      "examples": [
+        {
+          "text": "ver missoes"
+        },
+        {
+          "text": "quais missoes tenho hoje"
+        },
+        {
+          "text": "me mostra os desafios"
+        },
+        {
+          "text": "como ganho pontos"
+        },
+        {
+          "text": "quais tarefas posso completar"
+        },
+        {
+          "text": "listar missoes sustentaveis"
+        }
+      ]
+    },
+    {
+      "intent": "concluir_missao",
+      "description": "Usuario quer completar uma missao do app Java.",
+      "examples": [
+        {
+          "text": "quero completar uma missao"
+        },
+        {
+          "text": "concluir missao de reciclagem"
+        },
+        {
+          "text": "terminei a missao"
+        },
+        {
+          "text": "marcar desafio como concluido"
+        },
+        {
+          "text": "completei economizar agua hoje"
+        },
+        {
+          "text": "ganhar pontos da missao"
+        }
+      ]
+    },
+    {
+      "intent": "loja",
+      "description": "Usuario quer acessar a loja de itens do avatar.",
+      "examples": [
+        {
+          "text": "abrir loja"
+        },
+        {
+          "text": "acessar loja SoulAI"
+        },
+        {
+          "text": "quais itens posso comprar"
+        },
+        {
+          "text": "mostrar loja do avatar"
+        },
+        {
+          "text": "ver acessorios"
+        },
+        {
+          "text": "o que tem na loja"
+        }
+      ]
+    },
+    {
+      "intent": "resgatar_item",
+      "description": "Usuario quer resgatar ou comprar item usando pontos/moedas.",
+      "examples": [
+        {
+          "text": "quero resgatar um item"
+        },
+        {
+          "text": "comprar chapeu verde"
+        },
+        {
+          "text": "resgatar camiseta eco"
+        },
+        {
+          "text": "tenho pontos para comprar mochila"
+        },
+        {
+          "text": "comprar oculos reciclado"
+        },
+        {
+          "text": "usar meus pontos na loja"
+        }
+      ]
+    },
+    {
+      "intent": "equipar_item",
+      "description": "Usuario quer equipar acessorio no avatar.",
+      "examples": [
+        {
+          "text": "equipar chapeu no avatar"
+        },
+        {
+          "text": "colocar camiseta no SoulAI"
+        },
+        {
+          "text": "usar mochila sustentavel"
+        },
+        {
+          "text": "mudar item equipado"
+        },
+        {
+          "text": "qual acessorio posso equipar"
+        },
+        {
+          "text": "trocar roupa do avatar"
+        }
+      ]
+    },
+    {
+      "intent": "interagir_avatar",
+      "description": "Usuario quer conversar, motivar ou interagir com o avatar.",
+      "examples": [
+        {
+          "text": "interagir com avatar"
+        },
+        {
+          "text": "falar com o SoulAI"
+        },
+        {
+          "text": "me motive"
+        },
+        {
+          "text": "como esta meu avatar"
+        },
+        {
+          "text": "avatar, fale comigo"
+        },
+        {
+          "text": "quero uma mensagem do avatar"
+        }
+      ]
+    },
+    {
+      "intent": "status_avatar",
+      "description": "Usuario pergunta estado do avatar, humor, relacionamento e item equipado.",
+      "examples": [
+        {
+          "text": "estado do avatar"
+        },
+        {
+          "text": "qual item esta equipado"
+        },
+        {
+          "text": "nivel do meu avatar"
+        },
+        {
+          "text": "meu avatar esta feliz"
+        },
+        {
+          "text": "mostrar avatar"
+        },
+        {
+          "text": "status do SoulAI"
+        }
+      ]
+    },
+    {
+      "intent": "recompensas",
+      "description": "Usuario pergunta sobre recompensas, saldo e beneficios.",
+      "examples": [
+        {
+          "text": "ver recompensas"
+        },
+        {
+          "text": "para que servem meus pontos"
+        },
+        {
+          "text": "como uso minhas moedas"
+        },
+        {
+          "text": "tem desconto na conta de luz"
+        },
+        {
+          "text": "quais beneficios desbloqueei"
+        },
+        {
+          "text": "mostrar premios"
+        }
+      ]
+    },
+    {
+      "intent": "streak_foguinho",
+      "description": "Usuario pergunta sobre ofensiva, sequencia ou foguinho.",
+      "examples": [
+        {
+          "text": "como esta meu foguinho"
+        },
+        {
+          "text": "minha sequencia continua"
+        },
+        {
+          "text": "quantos dias de ofensiva tenho"
+        },
+        {
+          "text": "o foguinho resetou"
+        },
+        {
+          "text": "progresso do foguinho"
+        },
+        {
+          "text": "como manter minha ofensiva"
+        }
+      ]
+    },
+    {
+      "intent": "dicas_sustentabilidade",
+      "description": "Usuario pede dicas e acoes sustentaveis.",
+      "examples": [
+        {
+          "text": "me da uma dica sustentavel"
+        },
+        {
+          "text": "como economizar agua"
+        },
+        {
+          "text": "como economizar energia"
+        },
+        {
+          "text": "quero reciclar melhor"
+        },
+        {
+          "text": "dica para plantar"
+        },
+        {
+          "text": "como ajudar o meio ambiente"
+        }
+      ]
+    },
+    {
+      "intent": "despedida",
+      "description": "Usuario encerra a conversa como no resumo final do app Java.",
+      "examples": [
+        {
+          "text": "sair"
+        },
+        {
+          "text": "ate logo"
+        },
+        {
+          "text": "encerrar"
+        },
+        {
+          "text": "tchau"
+        },
+        {
+          "text": "finalizar sessao"
+        },
+        {
+          "text": "obrigado, era isso"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "entity": "tipo_missao",
+      "description": "Tipo de missao ou desafio.",
+      "values": [
+        {
+          "value": "diaria",
+          "synonyms": [
+            "diária",
+            "missao diaria",
+            "missão diária",
+            "tarefa do dia",
+            "hoje"
+          ]
+        },
+        {
+          "value": "semanal",
+          "synonyms": [
+            "missao semanal",
+            "missão semanal",
+            "desafio da semana",
+            "semana"
+          ]
+        },
+        {
+          "value": "sustentavel",
+          "synonyms": [
+            "sustentável",
+            "missao sustentavel",
+            "missão sustentável",
+            "desafio verde",
+            "ambiental"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "item_avatar",
+      "description": "Itens e categorias de personalizacao do avatar.",
+      "values": [
+        {
+          "value": "acessorio",
+          "synonyms": [
+            "acessório",
+            "chapeu",
+            "chapéu",
+            "oculos",
+            "óculos",
+            "mochila",
+            "pulseira",
+            "item"
+          ]
+        },
+        {
+          "value": "roupa",
+          "synonyms": [
+            "camiseta",
+            "blusa",
+            "roupa",
+            "look",
+            "vestimenta"
+          ]
+        },
+        {
+          "value": "skin",
+          "synonyms": [
+            "aparencia",
+            "aparência",
+            "visual",
+            "estilo"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "recompensa_tipo",
+      "description": "Tipo de recompensa que pode ser comprada ou resgatada.",
+      "values": [
+        {
+          "value": "pontos",
+          "synonyms": [
+            "ponto",
+            "pontos",
+            "moedas",
+            "coins",
+            "creditos",
+            "créditos"
+          ]
+        },
+        {
+          "value": "item_exclusivo",
+          "synonyms": [
+            "item exclusivo",
+            "item especial",
+            "recompensa especial",
+            "avatar"
+          ]
+        },
+        {
+          "value": "desconto",
+          "synonyms": [
+            "desconto",
+            "beneficio",
+            "benefício",
+            "conta de luz",
+            "energia"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "acao_sustentavel",
+      "description": "Acao sustentavel usada para dicas e missoes.",
+      "values": [
+        {
+          "value": "economizar_agua",
+          "synonyms": [
+            "agua",
+            "água",
+            "economizar agua",
+            "economizar água",
+            "poupar agua",
+            "torneira"
+          ]
+        },
+        {
+          "value": "economizar_energia",
+          "synonyms": [
+            "energia",
+            "luz",
+            "apagar luz",
+            "economizar energia",
+            "conta de luz"
+          ]
+        },
+        {
+          "value": "reciclar",
+          "synonyms": [
+            "reciclar",
+            "reciclagem",
+            "separar lixo",
+            "lixo reciclavel",
+            "lixo reciclável"
+          ]
+        },
+        {
+          "value": "plantar",
+          "synonyms": [
+            "plantar",
+            "planta",
+            "muda",
+            "arvore",
+            "árvore",
+            "cultivar"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "status_foguinho",
+      "description": "Estado percebido da ofensiva/foguinho.",
+      "values": [
+        {
+          "value": "ativo",
+          "synonyms": [
+            "aceso",
+            "ativo",
+            "sequencia ativa",
+            "sequência ativa",
+            "mantido"
+          ]
+        },
+        {
+          "value": "perdido",
+          "synonyms": [
+            "apagou",
+            "perdi",
+            "resetou",
+            "zerou",
+            "perdido"
+          ]
+        },
+        {
+          "value": "progresso",
+          "synonyms": [
+            "progresso",
+            "quantos dias",
+            "dias",
+            "sequencia",
+            "sequência"
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "api_version": {
+      "major_version": "v2",
+      "minor_version": "2018-11-08"
+    }
+  },
+  "dialog_nodes": [
+    {
+      "type": "standard",
+      "title": "Bem-vindo",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Oi! Eu sou a SoulIA. Para carregar seus dados do banco, me diga seu e-mail cadastrado. Por exemplo: lyvia@soulai.com."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "welcome",
+      "dialog_node": "bem_vindo"
+    },
+    {
+      "type": "standard",
+      "title": "Identificar usuario por e-mail",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Perfeito, {{nome_usuario}} ({{email_usuario}}). Encontrei seu perfil: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas e {{dias_foguinho}} dia(s) de foguinho. Seu avatar {{avatar_nome}} está com humor {{avatar_humor}}. Agora posso consultar suas missões, loja, recompensas, avatar e ações sustentáveis."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "identificar_usuario",
+        "template_resposta": "Perfeito, {{nome_usuario}} ({{email_usuario}}). Encontrei seu perfil: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas e {{dias_foguinho}} dia(s) de foguinho. Seu avatar {{avatar_nome}} está com humor {{avatar_humor}}. Agora posso consultar suas missões, loja, recompensas, avatar e ações sustentáveis."
+      },
+      "conditions": "#informar_usuario || #cadastro_nome",
+      "dialog_node": "identificar_usuario",
+      "previous_sibling": "bem_vindo"
+    },
+    {
+      "type": "standard",
+      "title": "Cadastro e status inicial",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Resumo da sua conta, {{nome_usuario}}: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas, {{dias_foguinho}} dia(s) de foguinho e {{progresso_foguinho}}% de progresso hoje. Pelas ações registradas, você acumulou {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_status",
+        "template_resposta": "Resumo da sua conta, {{nome_usuario}}: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas, {{dias_foguinho}} dia(s) de foguinho e {{progresso_foguinho}}% de progresso hoje. Pelas ações registradas, você acumulou {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho."
+      },
+      "conditions": "#menu_principal",
+      "dialog_node": "status_inicial",
+      "previous_sibling": "identificar_usuario"
+    },
+    {
+      "type": "standard",
+      "title": "Login diario e foguinho",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "{{nome_usuario}}, seu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje. Suas ações registradas somam {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_ofensiva",
+        "template_resposta": "{{nome_usuario}}, seu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje. Suas ações registradas somam {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho."
+      },
+      "conditions": "#login_diario || #streak_foguinho",
+      "dialog_node": "login_foguinho",
+      "previous_sibling": "status_inicial"
+    },
+    {
+      "type": "standard",
+      "title": "Ver missoes",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Estas são suas missões disponíveis:\n{{missoes}}\nEscolha uma delas quando quiser avançar."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_missoes",
+        "template_resposta": "Estas são suas missões disponíveis:\n{{missoes}}\nEscolha uma delas quando quiser avançar."
+      },
+      "conditions": "#ver_missoes",
+      "dialog_node": "ver_missoes",
+      "previous_sibling": "login_foguinho"
+    },
+    {
+      "type": "standard",
+      "title": "Concluir missao",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Para concluir uma missão, use a lista abaixo como referência. Eu encontrei:\n{{missoes}}\nDepois me diga qual missão você concluiu."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_missoes",
+        "template_resposta": "Para concluir uma missão, use a lista abaixo como referência. Eu encontrei:\n{{missoes}}\nDepois me diga qual missão você concluiu."
+      },
+      "conditions": "#concluir_missao",
+      "dialog_node": "concluir_missao",
+      "previous_sibling": "ver_missoes"
+    },
+    {
+      "type": "standard",
+      "title": "Loja SoulAI",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Você tem {{moedas_usuario}} moedas. Estes itens estão disponíveis para o seu avatar {{avatar_nome}}:\n{{itens_avatar}}"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_loja",
+        "template_resposta": "Você tem {{moedas_usuario}} moedas. Estes itens estão disponíveis para o seu avatar {{avatar_nome}}:\n{{itens_avatar}}"
+      },
+      "conditions": "#loja || #resgatar_item",
+      "dialog_node": "loja",
+      "previous_sibling": "concluir_missao"
+    },
+    {
+      "type": "standard",
+      "title": "Equipar item",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Seu avatar {{avatar_nome}} está usando {{item_equipado}}. Opções do inventário e loja:\n{{itens_avatar}}"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_avatar",
+        "template_resposta": "Seu avatar {{avatar_nome}} está usando {{item_equipado}}. Opções do inventário e loja:\n{{itens_avatar}}"
+      },
+      "conditions": "#equipar_item",
+      "dialog_node": "equipar_item",
+      "previous_sibling": "loja"
+    },
+    {
+      "type": "standard",
+      "title": "Interagir com avatar",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento nível {{nivel_relacionamento}}. Item equipado: {{item_equipado}}. Continue completando missões para fortalecer essa relação."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_avatar",
+        "template_resposta": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento nível {{nivel_relacionamento}}. Item equipado: {{item_equipado}}. Continue completando missões para fortalecer essa relação."
+      },
+      "conditions": "#interagir_avatar || #status_avatar",
+      "dialog_node": "interagir_avatar",
+      "previous_sibling": "equipar_item"
+    },
+    {
+      "type": "standard",
+      "title": "Recompensas",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Você tem {{moedas_usuario}} moedas. Estas recompensas estão disponíveis:\n{{recompensas}}"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_recompensas",
+        "template_resposta": "Você tem {{moedas_usuario}} moedas. Estas recompensas estão disponíveis:\n{{recompensas}}"
+      },
+      "conditions": "#recompensas",
+      "dialog_node": "recompensas",
+      "previous_sibling": "interagir_avatar"
+    },
+    {
+      "type": "standard",
+      "title": "Dicas sustentaveis",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Estas ações sustentáveis estão no banco e mostram se você já realizou cada uma:\n{{acoes_sustentaveis}}"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "acao": "consultar_dicas",
+        "template_resposta": "Estas ações sustentáveis estão no banco e mostram se você já realizou cada uma:\n{{acoes_sustentaveis}}"
+      },
+      "conditions": "#dicas_sustentabilidade",
+      "dialog_node": "dicas_sustentaveis",
+      "previous_sibling": "recompensas"
+    },
+    {
+      "type": "standard",
+      "title": "Despedida",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Até logo! Continue cuidando do planeta e volte para acompanhar suas missões, seu avatar e seu foguinho."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "#despedida",
+      "dialog_node": "despedida",
+      "previous_sibling": "dicas_sustentaveis"
+    },
+    {
+      "type": "standard",
+      "title": "Em outros casos",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Posso te ajudar com missões, loja, avatar, foguinho, recompensas ou dicas sustentáveis. Se ainda não informou, comece me passando seu e-mail cadastrado, por exemplo lyvia@soulai.com."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "anything_else",
+      "dialog_node": "fallback",
+      "previous_sibling": "despedida"
+    }
+  ],
+  "counterexamples": [
+    {
+      "text": "quero pedir uma pizza"
+    },
+    {
+      "text": "qual e a previsao do tempo"
+    }
+  ],
+  "learning_opt_out": false,
+  "language": "pt-br",
+  "description": "Dialogo SoulIA baseado no app Java de gamificacao. Ao iniciar, pede o e-mail cadastrado, reconhece o usuario no SQLite via Node-RED e usa templates com variaveis para preencher respostas naturais com dados do banco.",
+  "name": "SoulIA-dialog-java-db"
+}

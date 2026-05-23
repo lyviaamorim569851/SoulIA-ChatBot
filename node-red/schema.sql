@@ -239,9 +239,9 @@ VALUES
 
 INSERT INTO missoes (id, titulo, descricao, tipo, recompensa_xp, recompensa_moedas, pontos_ofensiva, ativa)
 VALUES
-  ('missao-curtir-publicacao', 'Curtir uma publicacao', 'Curta uma publicacao sustentavel no app para aumentar seu engajamento.', 'diaria', 10, 2, 1, 1),
-  ('missao-comentar-postagem', 'Comentar em uma postagem', 'Comente em uma postagem sobre sustentabilidade e participe da comunidade.', 'diaria', 15, 3, 1, 1),
-  ('missao-registrar-acao-sustentavel', 'Registrar uma acao sustentavel', 'Registre uma acao sustentavel real, como economizar agua, reciclar ou plantar.', 'sustentavel', 50, 10, 3, 1);
+  ('missao-conversar-soulai-hoje', 'Conversar com a SoulAI hoje', 'Converse com a SoulAI pelo Telegram hoje.', 'diaria', 5, 5, 1, 1),
+  ('missao-interagir-avatar', 'Interagir com o avatar', 'Escolha uma interacao com o avatar SoulAI.', 'diaria', 3, 3, 1, 1),
+  ('missao-abrir-loja', 'Abrir a loja', 'Acesse a loja de itens do avatar.', 'diaria', 2, 2, 1, 1);
 
 INSERT INTO recompensas (id, nome, tipo, custo, descricao, ativa)
 VALUES
@@ -251,43 +251,66 @@ VALUES
 
 INSERT INTO itens_avatar (id, nome, tipo, raridade, preco, url_recurso)
 VALUES
-  ('item-chapeu-verde', 'Chapeu Verde', 'cabeca', 'comum', 7, NULL),
-  ('item-camiseta-eco', 'Camiseta Eco', 'corpo', 'comum', 9, NULL),
-  ('item-mochila-sustentavel', 'Mochila Sustentavel', 'costas', 'raro', 10, NULL),
-  ('item-oculos-reciclado', 'Oculos Reciclado', 'rosto', 'raro', 12, NULL),
-  ('item-pulseira-natural', 'Pulseira Natural', 'pulso', 'comum', 6, NULL);
+  ('item-bone', 'Bone', 'acessorio', 'comum', 5, NULL),
+  ('item-oculos', 'Oculos', 'acessorio', 'comum', 8, NULL),
+  ('item-capa', 'Capa', 'acessorio', 'raro', 10, NULL),
+  ('item-fone-futurista', 'Fone futurista', 'acessorio', 'raro', 12, NULL),
+  ('item-mochila-digital', 'Mochila digital', 'acessorio', 'epico', 15, NULL);
 
 INSERT INTO usuarios (id, nome, email, senha_hash, nivel, xp, moedas, criado_em)
 VALUES
-  ('usuario-demo-soulai', 'Explorador', 'explorador@soulai.com', 'hash_demonstrativo', 2, 120, 35, CURRENT_TIMESTAMP);
+  ('usuario-demo-soulai', 'Explorador', 'explorador@soulai.com', 'hash_demonstrativo', 2, 120, 35, CURRENT_TIMESTAMP),
+  ('usuario-lyvia', 'Lyvia', 'lyvia@soulai.com', 'hash_demonstrativo', 4, 214, 57, CURRENT_TIMESTAMP);
 
 INSERT INTO avatares (id, usuario_id, nome, humor, nivel_relacionamento, criado_em)
 VALUES
-  ('avatar-demo-soulai', 'usuario-demo-soulai', 'SoulAI', 'feliz', 3, CURRENT_TIMESTAMP);
+  ('avatar-demo-soulai', 'usuario-demo-soulai', 'SoulAI', 'feliz', 3, CURRENT_TIMESTAMP),
+  ('avatar-lyvia-soulai', 'usuario-lyvia', 'SoulAI', 'animado', 5, CURRENT_TIMESTAMP);
 
 INSERT INTO missoes_usuario (id, usuario_id, missao_id, progresso, concluida, concluida_em)
 VALUES
-  ('missao-usuario-curtir', 'usuario-demo-soulai', 'missao-curtir-publicacao', 100, 1, CURRENT_TIMESTAMP),
-  ('missao-usuario-comentar', 'usuario-demo-soulai', 'missao-comentar-postagem', 0, 0, NULL),
-  ('missao-usuario-acao', 'usuario-demo-soulai', 'missao-registrar-acao-sustentavel', 40, 0, NULL);
+  ('missao-usuario-conversar', 'usuario-demo-soulai', 'missao-conversar-soulai-hoje', 100, 1, CURRENT_TIMESTAMP),
+  ('missao-usuario-avatar', 'usuario-demo-soulai', 'missao-interagir-avatar', 0, 0, NULL),
+  ('missao-usuario-loja', 'usuario-demo-soulai', 'missao-abrir-loja', 40, 0, NULL),
+  ('missao-lyvia-conversar', 'usuario-lyvia', 'missao-conversar-soulai-hoje', 100, 1, datetime('now', '-2 days')),
+  ('missao-lyvia-avatar', 'usuario-lyvia', 'missao-interagir-avatar', 100, 1, datetime('now', '-1 days')),
+  ('missao-lyvia-loja', 'usuario-lyvia', 'missao-abrir-loja', 80, 0, NULL);
 
 INSERT INTO ofensivas_usuario (id, usuario_id, dias_atuais, progresso_diario, data_ofensiva, concluida)
 VALUES
-  ('ofensiva-demo-hoje', 'usuario-demo-soulai', 3, 75, date('now'), 0);
+  ('ofensiva-demo-hoje', 'usuario-demo-soulai', 3, 75, date('now'), 0),
+  ('ofensiva-lyvia-anteontem', 'usuario-lyvia', 5, 100, date('now', '-2 days'), 1),
+  ('ofensiva-lyvia-ontem', 'usuario-lyvia', 6, 100, date('now', '-1 days'), 1),
+  ('ofensiva-lyvia-hoje', 'usuario-lyvia', 7, 85, date('now'), 0);
 
 INSERT INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em)
 VALUES
-  ('inventario-demo-chapeu', 'usuario-demo-soulai', 'item-chapeu-verde', 1, CURRENT_TIMESTAMP);
+  ('inventario-demo-bone', 'usuario-demo-soulai', 'item-bone', 1, CURRENT_TIMESTAMP),
+  ('inventario-lyvia-bone', 'usuario-lyvia', 'item-bone', 0, datetime('now', '-3 days')),
+  ('inventario-lyvia-oculos', 'usuario-lyvia', 'item-oculos', 1, datetime('now', '-2 days')),
+  ('inventario-lyvia-capa', 'usuario-lyvia', 'item-capa', 0, datetime('now', '-1 days'));
 
 INSERT INTO recompensas_usuario (id, usuario_id, recompensa_id, resgatada_em)
 VALUES
-  ('recompensa-demo-item', 'usuario-demo-soulai', 'recompensa-item-exclusivo', CURRENT_TIMESTAMP);
+  ('recompensa-demo-item', 'usuario-demo-soulai', 'recompensa-item-exclusivo', CURRENT_TIMESTAMP),
+  ('recompensa-lyvia-pontos', 'usuario-lyvia', 'recompensa-pontos', datetime('now', '-2 days')),
+  ('recompensa-lyvia-item', 'usuario-lyvia', 'recompensa-item-exclusivo', datetime('now', '-1 days'));
+
+INSERT INTO acoes_usuario (id, usuario_id, acao_sustentavel_id, tipo_acao, xp_ganho, moedas_ganhas, ofensiva_ganha, criado_em)
+VALUES
+  ('acao-lyvia-agua-1', 'usuario-lyvia', 'acao-economizar-agua', 'economizar_agua', 16, 4, 1, datetime('now', '-3 days')),
+  ('acao-lyvia-reciclar-1', 'usuario-lyvia', 'acao-reciclar', 'reciclar', 20, 5, 1, datetime('now', '-2 days')),
+  ('acao-lyvia-energia-1', 'usuario-lyvia', 'acao-economizar-energia', 'economizar_energia', 18, 5, 1, datetime('now', '-1 days')),
+  ('acao-lyvia-plantar-1', 'usuario-lyvia', 'acao-plantar', 'plantar', 25, 7, 2, datetime('now'));
 
 INSERT INTO conversas (id, usuario_id, iniciada_em, status)
 VALUES
-  ('conversa-demo-soulai', 'usuario-demo-soulai', CURRENT_TIMESTAMP, 'ativa');
+  ('conversa-demo-soulai', 'usuario-demo-soulai', CURRENT_TIMESTAMP, 'ativa'),
+  ('conversa-lyvia-soulai', 'usuario-lyvia', CURRENT_TIMESTAMP, 'ativa');
 
 INSERT INTO mensagens_conversa (id, conversa_id, remetente, mensagem, intencao, entidades_json, criado_em)
 VALUES
   ('mensagem-demo-usuario', 'conversa-demo-soulai', 'usuario', 'Quais missoes eu tenho hoje?', 'consultar_missoes', '{}', CURRENT_TIMESTAMP),
-  ('mensagem-demo-assistente', 'conversa-demo-soulai', 'assistente', 'Voce tem missoes sustentaveis disponiveis para hoje.', 'responder_missoes', '{}', CURRENT_TIMESTAMP);
+  ('mensagem-demo-assistente', 'conversa-demo-soulai', 'assistente', 'Voce tem missoes sustentaveis disponiveis para hoje.', 'responder_missoes', '{}', CURRENT_TIMESTAMP),
+  ('mensagem-lyvia-usuario', 'conversa-lyvia-soulai', 'usuario', 'lyvia@soulai.com', 'informar_usuario', '{}', CURRENT_TIMESTAMP),
+  ('mensagem-lyvia-assistente', 'conversa-lyvia-soulai', 'assistente', 'Perfil da Lyvia reconhecido.', 'identificar_usuario', '{}', CURRENT_TIMESTAMP);

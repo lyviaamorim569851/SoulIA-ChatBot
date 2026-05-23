@@ -7,7 +7,7 @@ O **Soul AI App** e um projeto academico que combina duas entregas principais:
 - **Website institucional SoulAI/SoulUp**, feito com HTML, CSS e JavaScript puro, para apresentar a proposta do avatar inteligente, suas funcionalidades, integrantes, FAQ e contato.
 - **Assistente conversacional SoulIA**, feito em Node-RED, integrado ao Telegram, IBM Watson Assistant, IBM Watson Speech to Text, IBM Watson Text to Speech e SQLite.
 
-Na parte conversacional, o usuario interage pelo Telegram enviando texto ou audio. O Node-RED recebe a mensagem, identifica o tipo de entrada, envia o conteudo para o Watson Assistant, consulta o banco SQLite quando necessario e devolve a resposta ao usuario em texto e tambem em audio.
+Na parte conversacional, o usuario interage pelo Telegram enviando texto ou audio. O Node-RED recebe a mensagem, identifica o tipo de entrada, envia o conteudo para o Watson Assistant, consulta o banco SQLite quando necessario e devolve somente os dados consultados. Saudacoes, explicacoes conversacionais e textos de atendimento devem ficar no Watson.
 
 ## 2. Objetivo do projeto
 
@@ -239,6 +239,7 @@ mensagens_conversa
 O schema tambem inclui dados demonstrativos:
 
 ```text
+usuario-lyvia
 usuario-demo-soulai
 avatar-demo-soulai
 missoes sustentaveis iniciais
@@ -246,6 +247,8 @@ acoes sustentaveis iniciais
 itens de avatar iniciais
 conversa demonstrativa
 ```
+
+O usuario `Lyvia` foi populado com missoes, itens, recompensas, ofensiva e acoes realizadas. As acoes em `acoes_usuario` permitem calcular pontos, moedas e progresso de foguinho acumulados pelo usuario.
 
 Principais relacionamentos:
 
@@ -334,17 +337,9 @@ Responsabilidades:
 
 - Copia `msg.payload.chatId` para `msg.chatId`.
 - Extrai o texto de `msg.payload.content`.
-- Usa `/start` como fallback quando o conteudo esta vazio.
-- Envia uma mensagem de confirmacao ao usuario na primeira interacao:
-
-```text
-Recebi sua mensagem, estou consultando...
-```
-
-Saidas:
-
-- Saida 1: mensagem normalizada para o Watson.
-- Saida 2: mensagem de confirmacao para o Telegram.
+- Usa `/start` como fallback tecnico quando o conteudo esta vazio.
+- Encaminha a mensagem normalizada para o Watson.
+- Nao envia saudacoes, confirmacoes ou textos proprios ao usuario.
 
 ### Node: `Prepara Watson`
 
@@ -385,12 +380,8 @@ Responsabilidades:
 ```
 
 - Usa `msg.payload.weblink` como URL de download do audio.
-- Se nao houver URL, responde com erro amigavel.
-- Se houver URL, envia confirmacao:
-
-```text
-Recebi seu audio, estou ouvindo...
-```
+- Se nao houver URL, registra aviso tecnico e interrompe o ramo.
+- Se houver URL, segue para baixar o audio sem enviar mensagem propria.
 
 ### Node: `Baixar Audio Telegram`
 
@@ -444,7 +435,7 @@ Tipo: `function`
 Responsabilidades:
 
 - Verifica `msg.rc.code`.
-- Se o codigo for diferente de `0`, envia mensagem de erro amigavel.
+- Se o codigo for diferente de `0`, registra aviso tecnico e interrompe o ramo de audio.
 - Se a conversao funcionou, define `msg.filename` para o `.wav`.
 
 ### Node: `Ler WAV convertido`
@@ -495,11 +486,7 @@ Responsabilidades:
   - `msg.fullresult.results[0].alternatives[0].transcript`
   - `msg.payload.results[0].alternatives[0].transcript`
   - `msg.payload` como string
-- Se nao conseguir entender, responde:
-
-```text
-Nao consegui entender o audio. Pode mandar de novo ou digitar sua mensagem?
-```
+- Se nao conseguir entender, registra aviso tecnico e interrompe o ramo de audio.
 
 - Se conseguir, coloca:
 
@@ -536,7 +523,44 @@ context.skills[...].user_defined.acao
 context.skills[...].user_defined.action
 ```
 
-3. Quando o dialogo exportado em `SoulIA-dialog.json` nao envia `user_defined`, mapear o intent principal retornado pelo Watson:
+3. Ler templates e acoes vindos do Watson.
+
+O arquivo recomendado para importacao e `SoulIA-dialog-java-db.json`, criado a partir do app Java em `apps/Challenge`. Nele, cada dialogo que precisa de banco envia:
+
+```json
+{
+  "acao": "consultar_missoes",
+  "template_resposta": "Estas sao suas missoes:\\n{{missoes}}"
+}
+```
+
+O Watson e responsavel pela linguagem natural. O Node-RED apenas executa o SQL correspondente e substitui variaveis no formato `{{nome_variavel}}`.
+
+Ao iniciar, o dialogo de boas-vindas pede o e-mail cadastrado. Quando o usuario responde, por exemplo `lyvia@soulai.com`, o Watson aciona `identificar_usuario`. O Node-RED busca esse e-mail em `usuarios`, salva o `usuario_id` no contexto do chat e usa esse usuario nas proximas consultas.
+
+Variaveis principais suportadas:
+
+| Variavel | Origem |
+|---|---|
+| `{{nome_usuario}}` | `usuarios.nome` |
+| `{{nivel_usuario}}` | `usuarios.nivel` |
+| `{{xp_usuario}}` | `usuarios.xp` |
+| `{{moedas_usuario}}` | `usuarios.moedas` |
+| `{{dias_foguinho}}` | `ofensivas_usuario.dias_atuais` |
+| `{{progresso_foguinho}}` | `ofensivas_usuario.progresso_diario` |
+| `{{pontos_acoes}}` | soma de `acoes_usuario.xp_ganho` |
+| `{{moedas_acoes}}` | soma de `acoes_usuario.moedas_ganhas` |
+| `{{foguinho_acoes}}` | soma de `acoes_usuario.ofensiva_ganha` |
+| `{{missoes}}` | lista formatada de `missoes` + `missoes_usuario` |
+| `{{recompensas}}` | lista formatada de `recompensas` + `recompensas_usuario` |
+| `{{itens_avatar}}` | lista formatada de `itens_avatar` + `inventario_usuario` |
+| `{{item_equipado}}` | item equipado em `inventario_usuario` |
+| `{{avatar_nome}}` | `avatares.nome` |
+| `{{avatar_humor}}` | `avatares.humor` |
+| `{{nivel_relacionamento}}` | `avatares.nivel_relacionamento` |
+| `{{acoes_sustentaveis}}` | lista formatada de `acoes_sustentaveis` |
+
+4. Quando o dialogo exportado nao envia `acao`, mapear o intent principal retornado pelo Watson:
 
 | Intent Watson | Consulta no Node-RED | Fonte no banco |
 |---|---|---|
@@ -555,17 +579,17 @@ As entidades do Watson tambem sao usadas como filtros seguros:
 | `@item_avatar` | Filtra acessorio, roupa ou skin |
 | `@acao_sustentavel` | Filtra agua, energia, plantio ou reciclagem |
 
-4. Normalizar a acao:
+5. Normalizar a acao:
 
 ```text
 "consultar missoes" -> "consultar_missoes"
 ```
 
-5. Decidir o caminho:
+6. Decidir o caminho:
 
-- Se houve erro ou resposta vazia: envia fallback.
+- Se houve erro ou resposta vazia: registra aviso tecnico e nao cria texto proprio.
 - Se ha uma acao: prepara consulta SQLite.
-- Se nao ha acao: responde diretamente com o texto do Watson.
+- Se nao ha acao: responde diretamente com o texto vindo do Watson.
 
 ### Acoes reconhecidas
 
@@ -576,7 +600,7 @@ O fluxo reconhece principalmente:
 | `consultar_missoes` | Consulta missoes disponiveis e progresso do usuario |
 | `consultar_recompensas` | Consulta recompensas disponiveis, saldo e itens ja resgatados |
 | `consultar_avatar` | Consulta avatar, moedas, itens disponiveis e inventario |
-| `consultar_dicas` | Consulta acoes sustentaveis e transforma em dicas |
+| `consultar_dicas` | Consulta acoes sustentaveis cadastradas |
 | `consultar_perfil` | Consulta perfil, XP, moedas e avatar do usuario |
 | `consultar_ofensiva` | Consulta ofensiva e progresso diario |
 | outra acao | Pode responder direto pelo Watson ou consultar uma visao especifica do modelo SoulAI |
@@ -624,28 +648,32 @@ Tipo: `function`
 Responsabilidades:
 
 - Verifica se `msg.payload` contem linhas.
-- Formata os registros retornados do modelo SoulAI.
+- Formata os registros retornados do modelo SoulAI como dados.
 - Para consulta de missoes, pode montar:
 
 ```text
-Missoes disponiveis:
-- <titulo>: <descricao> (<recompensa_xp> XP, <recompensa_moedas> moedas)
+missoes:
+- titulo: <titulo>
+  descricao: <descricao>
+  recompensa_pontos: <recompensa_xp>
+  recompensa_moedas: <recompensa_moedas>
 ```
 
 - Para consulta de perfil, pode montar:
 
 ```text
-Ola <nome>!
-Nivel: <nivel>
-XP: <xp>
-Moedas: <moedas>
-Avatar: <avatar> (<humor>)
+usuario: <nome>
+nivel: <nivel>
+xp: <xp>
+moedas: <moedas>
+avatar_nome: <avatar>
+avatar_humor: <humor>
 ```
 
-- Se nada for encontrado, usa o texto do Watson ou fallback:
+- Se nada for encontrado, retorna um resultado vazio:
 
 ```text
-Nao encontrei dados para essa consulta no sistema SoulAI.
+resultado: []
 ```
 
 ## 17. Saida por texto e audio
@@ -754,17 +782,13 @@ Tipo: `catch`
 Responsabilidades:
 
 - Captura erros gerados em qualquer node do fluxo.
-- Encaminha para uma mensagem amigavel e para debug.
+- Registra o erro para debug. O fluxo nao cria mensagem amigavel propria.
 
 ### Node: `Mensagem de Erro Amigavel`
 
 Tipo: `function`
 
-Mensagem enviada:
-
-```text
-Ops, algo deu errado por aqui. Pode tentar de novo em instantes!
-```
+Apesar do nome historico do node, a funcao atual apenas registra o erro e retorna `null`. Ela nao envia texto ao Telegram.
 
 ### Nodes de debug
 

@@ -1,905 +1,1069 @@
 [
-    {
-        "id": "tab-soulia",
-        "type": "tab",
-        "label": "SoulIA - Telegram + Watson + BD + STT/TTS",
-        "disabled": false,
-        "info": "Fluxo completo: Telegram → Switch (text/voice) → STT (se voz) → Watson Assistant V2 → SQLite (se necessário) → TTS → Telegram"
-    },
-    {
-        "id": "31ad23b9650350d0",
-        "type": "telegram bot",
-        "botname": "SoulIA",
-        "usernames": "",
-        "chatids": "",
-        "baseapiurl": "",
-        "testenvironment": false,
-        "updatemode": "polling",
-        "addressfamily": "4",
-        "pollinterval": 300,
-        "usesocks": false,
-        "sockshost": "",
-        "socksprotocol": "socks5",
-        "socksport": 6667,
-        "socksusername": "anonymous",
-        "sockspassword": "",
-        "bothost": "",
-        "botpath": "",
-        "localbothost": "0.0.0.0",
-        "localbotport": 8443,
-        "publicbotport": 8443,
-        "privatekey": "",
-        "certificate": "",
-        "useselfsignedcertificate": false,
-        "sslterminated": false,
-        "verboselogging": false
-    },
-    {
-        "id": "82e99d372c81a9bb",
-        "type": "sqlitedb",
-        "db": "/workspace/database.db",
-        "mode": "RWC"
-    },
-    {
-        "id": "b5d13b7b6c6ef517",
-        "type": "global-config",
-        "env": []
-    },
-    {
-        "id": "node-telegram-in",
-        "type": "telegram receiver",
-        "z": "tab-soulia",
-        "name": "Receber Telegram",
-        "bot": "31ad23b9650350d0",
-        "saveDataDir": "",
-        "filterCommands": false,
-        "hasinput": true,
-        "inputs": 1,
-        "handleallupdates": false,
-        "handleprocessupdates": false,
-        "x": 350,
-        "y": 120,
-        "wires": [
-            [
-                "node-switch-tipo",
-                "node-debug-telegram-in"
-            ],
-            []
-        ]
-    },
-    {
-        "id": "node-switch-tipo",
-        "type": "switch",
-        "z": "tab-soulia",
-        "name": "Tipo de mensagem",
-        "property": "payload.type",
-        "propertyType": "msg",
-        "rules": [
-            {
-                "t": "eq",
-                "v": "message",
-                "vt": "str"
-            },
-            {
-                "t": "eq",
-                "v": "voice",
-                "vt": "str"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 2,
-        "x": 350,
-        "y": 200,
-        "wires": [
-            [
-                "node-entrada-texto"
-            ],
-            [
-                "node-entrada-audio"
-            ]
-        ]
-    },
-    {
-        "id": "node-entrada-texto",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Entrada Texto",
-        "func": "msg.chatId = msg.payload.chatId;\nmsg.originalText = String(msg.payload.content || '').trim();\nmsg.payload = msg.originalText || '/start';\n\nconst startedKey = 'started:' + (msg.chatId || 'unknown');\nconst isFirstInteraction = flow.get(startedKey) !== true;\nif (!isFirstInteraction) {\n    return [msg, null];\n}\n\nconst ack = {\n    payload: {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Recebi sua mensagem, estou consultando...'\n    }\n};\n\nreturn [msg, ack];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 580,
-        "y": 140,
-        "wires": [
-            [
-                "node-prepara-watson"
-            ],
-            [
-                "node-telegram-out-texto"
-            ]
-        ]
-    },
-    {
-        "id": "node-entrada-audio",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Entrada Audio",
-        "func": "// Salva metadados do audio e responde imediatamente ao usuario.\nmsg.chatId = msg.payload.chatId;\nmsg.inputType = 'audio';\n\nconst rawId = msg.payload.messageId || msg.payload.message_id || msg._msgid || Date.now();\nconst safeChatId = String(msg.chatId || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');\nconst safeMessageId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst base = '/data/tmp/soulia_' + safeChatId + '_' + safeMessageId;\n\nmsg.audioInputPath = base + '.oga';\nmsg.audioOutputPath = base + '.wav';\nmsg.filename = msg.audioInputPath;\nmsg.url = msg.payload.weblink;\n\nif (!msg.url) {\n    const erro = {\n        payload: {\n            chatId: msg.chatId,\n            type: 'message',\n            content: 'Recebi seu audio, mas nao consegui obter o arquivo do Telegram. Pode enviar novamente ou digitar sua mensagem?'\n        }\n    };\n    return [null, erro];\n}\n\nconst ack = {\n    payload: {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Recebi seu audio, estou ouvindo...'\n    }\n};\n\nreturn [msg, ack];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 580,
-        "y": 260,
-        "wires": [
-            [
-                "node-baixa-audio-telegram",
-                "637a065493eb5554"
-            ],
-            [
-                "node-telegram-out-texto"
-            ]
-        ]
-    },
-    {
-        "id": "node-stt",
-        "type": "watson-speech-to-text",
-        "z": "tab-soulia",
-        "name": "Speech to Text",
-        "alternatives": "",
-        "speakerlabels": false,
-        "smartformatting": false,
-        "lang": "pt-BR",
-        "langhidden": "pt-BR",
-        "langcustom": "NoCustomisationSetting",
-        "langcustomhidden": "",
-        "custom-weight": "",
-        "band": "BroadbandModel",
-        "bandhidden": "",
-        "keywords": "",
-        "keywords-threshold": "",
-        "word-confidence": false,
-        "apikey": "bNdlqtHt7HH5dHh1CfBt-YD5_oxpRAabXm0EvwOAtcMt",
-        "payload-response": false,
-        "streaming-mode": false,
-        "streaming-mute": false,
-        "auto-connect": false,
-        "discard-listening": false,
-        "disable-precheck": false,
-        "service-endpoint": "https://api.au-syd.speech-to-text.watson.cloud.ibm.com/instances/66199f31-80f9-4b10-9db9-1408e7605eeb",
-        "x": 1960,
-        "y": 260,
-        "wires": [
-            [
-                "node-apos-stt",
-                "c6a6d819624bb6c8"
-            ]
-        ]
-    },
-    {
-        "id": "node-apos-stt",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Extrai texto do STT",
-        "func": "// Watson STT (payload-response: false) keeps WAV bytes in msg.payload;\n// transcript is on msg.transcription and msg.fullresult.\nvar texto = '';\n\nif (typeof msg.transcription === 'string' && msg.transcription.trim()) {\n    texto = msg.transcription.trim();\n} else if (msg.fullresult && msg.fullresult.results && msg.fullresult.results.length) {\n    var alts = msg.fullresult.results[0].alternatives || [];\n    if (alts.length) texto = String(alts[0].transcript || '').trim();\n} else if (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && msg.payload.results) {\n    var results = msg.payload.results;\n    if (results.length && results[0].alternatives && results[0].alternatives.length) {\n        texto = String(results[0].alternatives[0].transcript || '').trim();\n    }\n} else if (typeof msg.payload === 'string') {\n    texto = msg.payload.trim();\n}\n\nif (!texto) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui entender o audio. Pode mandar de novo ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.originalText = texto;\nmsg.payload = texto;\nreturn [msg, null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 2180,
-        "y": 260,
-        "wires": [
-            [
-                "node-prepara-watson"
-            ],
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-prepara-watson",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Prepara Watson",
-        "func": "// Garante que texto e audio iniciem a conversa do mesmo jeito.\nconst texto = String(msg.payload || '').trim();\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || 'unknown';\nconst startedKey = 'started:' + chatId;\n\nmsg.isFirstInteraction = flow.get(startedKey) !== true;\nif (msg.isFirstInteraction) {\n    flow.set(startedKey, true);\n}\n\nmsg.payload = texto || '/start';\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 800,
-        "y": 140,
-        "wires": [
-            [
-                "node-watson-v2",
-                "node-debug-watson-req"
-            ]
-        ]
-    },
-    {
-        "id": "node-watson-v2",
-        "type": "watson-assistant-v2",
-        "z": "tab-soulia",
-        "name": "Watson SoulIA",
-        "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
-        "assistant_id": "03763945-119e-40d6-bc64-24ba225f0090",
-        "debug": false,
-        "restart": false,
-        "return_context": true,
-        "alternate_intents": true,
-        "multisession": true,
-        "timeout": "",
-        "optout-learning": false,
-        "persist-session-id": false,
-        "x": 1040,
-        "y": 140,
-        "wires": [
-            [
-                "node-interpreta-resposta",
-                "node-debug-watson-raw"
-            ]
-        ]
-    },
-    {
-        "id": "node-interpreta-resposta",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Interpreta Resposta Watson",
-        "func": "const watson = msg.payload || {};\nconst chatId = msg.chatId;\nconst usuarioPadraoId = 'usuario-demo-soulai';\n\nfunction getTextoWatson() {\n    const generic = (watson.output && watson.output.generic) ? watson.output.generic : [];\n    const textos = [];\n\n    generic.forEach(function(item) {\n        if (item.response_type !== 'text') return;\n        if (item.text) textos.push(String(item.text).trim());\n        if (Array.isArray(item.values)) {\n            item.values.forEach(function(value) {\n                if (value && value.text) textos.push(String(value.text).trim());\n            });\n        }\n    });\n\n    return textos.filter(Boolean).join('\\n\\n');\n}\n\nfunction getAcaoContexto() {\n    const skills = (watson.context && watson.context.skills) ? watson.context.skills : {};\n    for (var key in skills) {\n        const ud = (skills[key] && skills[key].user_defined) ? skills[key].user_defined : {};\n        const raw = ud.acao_consulta || ud.acao || ud.action || '';\n        if (raw) return String(raw).toLowerCase().replace(/\\s+/g, '_');\n    }\n    return '';\n}\n\nfunction getIntentPrincipal() {\n    const intents = (watson.output && Array.isArray(watson.output.intents)) ? watson.output.intents : (Array.isArray(watson.intents) ? watson.intents : []);\n    if (!intents.length) return '';\n    return String(intents[0].intent || '').toLowerCase();\n}\n\nfunction getEntidades() {\n    const rawEntities = (watson.output && Array.isArray(watson.output.entities)) ? watson.output.entities : (Array.isArray(watson.entities) ? watson.entities : []);\n    const entidades = {};\n    rawEntities.forEach(function(entity) {\n        const nome = String(entity.entity || '').toLowerCase();\n        const valor = String(entity.value || '').toLowerCase();\n        if (nome && valor && !entidades[nome]) entidades[nome] = valor;\n    });\n    return entidades;\n}\n\nfunction mapIntentParaAcao(intent) {\n    const mapa = {\n        missoes: 'consultar_missoes',\n        recompensas: 'consultar_recompensas',\n        streak_foguinho: 'consultar_ofensiva',\n        personalizar_avatar: 'consultar_avatar',\n        dicas_sustentabilidade: 'consultar_dicas'\n    };\n    return mapa[intent] || '';\n}\n\nfunction valorPermitido(valor, permitidos) {\n    return permitidos.indexOf(valor) >= 0 ? valor : '';\n}\n\nfunction mensagemNaoEntendeu() {\n    return 'Desculpe, nao entendi. Pode repetir de outra forma?';\n}\n\nif (msg.error) {\n    const txt = mensagemNaoEntendeu();\n    msg.ttsText = txt;\n    msg.payload = { chatId: chatId, type: 'message', content: txt };\n    return [null, msg];\n}\n\nconst textoWatson = getTextoWatson();\nconst intentPrincipal = getIntentPrincipal();\nconst entidades = getEntidades();\nlet acao = getAcaoContexto() || mapIntentParaAcao(intentPrincipal);\n\nif (!textoWatson && !acao) {\n    const txt = mensagemNaoEntendeu();\n    msg.ttsText = txt;\n    msg.payload = { chatId: chatId, type: 'message', content: txt };\n    return [null, msg];\n}\n\nif (acao) {\n    msg.queryType = acao;\n    msg.watsonText = textoWatson;\n    msg.intentPrincipal = intentPrincipal;\n    msg.entidadesWatson = entidades;\n    msg.usuarioId = usuarioPadraoId;\n\n    if (acao === 'consultar_missoes' || acao === 'missoes') {\n        const tipoMissao = valorPermitido(entidades.tipo_missao || '', ['diaria', 'diária', 'semanal', 'sustentavel', 'sustentável']);\n        const tipoNormalizado = tipoMissao.replace('á', 'a').replace('é', 'e');\n        msg.queryType = 'consultar_missoes';\n        msg.topic = \"SELECT m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + usuarioPadraoId + \"' WHERE m.ativa = 1\" + (tipoNormalizado ? \" AND m.tipo = '\" + tipoNormalizado + \"'\" : \"\") + \" ORDER BY m.recompensa_xp\";\n    } else if (acao === 'consultar_recompensas' || acao === 'recompensas') {\n        const tipoRecompensa = valorPermitido(entidades.recompensa_tipo || '', ['desconto', 'item_exclusivo', 'pontos']);\n        msg.queryType = 'consultar_recompensas';\n        msg.topic = \"SELECT r.nome, r.tipo, r.custo, r.descricao, u.moedas AS moedas_usuario, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM recompensas r CROSS JOIN usuarios u LEFT JOIN recompensas_usuario ru ON ru.recompensa_id = r.id AND ru.usuario_id = u.id WHERE r.ativa = 1 AND u.id = '\" + usuarioPadraoId + \"'\" + (tipoRecompensa ? \" AND r.tipo = '\" + tipoRecompensa + \"'\" : \"\") + \" ORDER BY r.custo, r.nome\";\n    } else if (acao === 'consultar_avatar' || acao === 'personalizar_avatar' || acao === 'consultar_itens') {\n        const tipoItem = valorPermitido(entidades.item_avatar || '', ['acessorio', 'roupa', 'skin']);\n        msg.queryType = 'consultar_avatar';\n        msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id CROSS JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"'\" + (tipoItem ? \" AND ia.tipo = '\" + tipoItem + \"'\" : \"\") + \" ORDER BY adquirido DESC, equipado DESC, ia.preco, ia.nome\";\n    } else if (acao === 'consultar_ofensiva' || acao === 'streak_foguinho' || acao === 'ofensiva') {\n        msg.queryType = 'consultar_ofensiva';\n        msg.topic = \"SELECT u.nome, u.nivel, u.xp, u.moedas, o.dias_atuais, o.progresso_diario, o.data_ofensiva, o.concluida FROM usuarios u LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n    } else if (acao === 'consultar_dicas' || acao === 'dicas_sustentabilidade' || acao === 'consultar_acoes') {\n        const categoria = valorPermitido(entidades.acao_sustentavel || '', ['economizar_agua', 'economizar_energia', 'plantar', 'reciclar']);\n        msg.queryType = 'consultar_dicas';\n        msg.topic = \"SELECT titulo, categoria, valor_xp, valor_moedas, valor_ofensiva FROM acoes_sustentaveis\" + (categoria ? \" WHERE categoria = '\" + categoria + \"'\" : \"\") + \" ORDER BY valor_xp DESC, titulo\";\n    } else if (acao === 'consultar_perfil' || acao === 'perfil' || acao === 'usuario') {\n        msg.queryType = 'consultar_perfil';\n        msg.topic = \"SELECT u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"'\";\n    } else {\n        msg.queryType = 'consultar_missoes';\n        msg.topic = \"SELECT m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + usuarioPadraoId + \"' WHERE m.ativa = 1 ORDER BY m.recompensa_xp\";\n    }\n\n    return [msg, null];\n}\n\nmsg.ttsText = textoWatson;\nmsg.payload = { chatId: chatId, type: 'message', content: textoWatson };\nreturn [null, msg];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1300,
-        "y": 140,
-        "wires": [
-            [
-                "node-sqlite"
-            ],
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-sqlite",
-        "type": "sqlite",
-        "z": "tab-soulia",
-        "mydb": "82e99d372c81a9bb",
-        "sqlquery": "msg.topic",
-        "sql": "",
-        "name": "Consultar BD",
-        "x": 1530,
-        "y": 80,
-        "wires": [
-            [
-                "node-formata-bd",
-                "node-debug-sqlite-raw"
-            ]
-        ]
-    },
-    {
-        "id": "node-formata-bd",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Formata Resposta BD",
-        "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst chatId = msg.chatId;\nconst tipo = msg.queryType || 'consulta';\nlet texto;\n\nfunction simNao(valor) {\n    return Number(valor) === 1 ? 'sim' : 'nao';\n}\n\nfunction statusConclusao(valor) {\n    return Number(valor) === 1 ? 'concluida' : 'pendente';\n}\n\nfunction dicaPorCategoria(categoria) {\n    const dicas = {\n        economizar_agua: 'Feche a torneira enquanto escova os dentes e registre a acao no app.',\n        economizar_energia: 'Apague luzes desnecessarias e tire carregadores da tomada.',\n        plantar: 'Cuide de uma muda ou plante uma arvore em local adequado.',\n        reciclar: 'Separe papel, plastico, metal e vidro antes do descarte.'\n    };\n    return dicas[categoria] || 'Escolha uma pequena acao sustentavel e registre no app.';\n}\n\nif (!rows.length) {\n    texto = msg.watsonText || 'Nao encontrei dados para essa consulta no sistema SoulAI.';\n} else if (tipo === 'consultar_missoes') {\n    texto = 'Hoje tem missoes esperando por voce:';\n    rows.forEach(function(missao) {\n        texto += '\\n- ' + missao.titulo + ': ' + missao.descricao +\n            ' Recompensa: ' + missao.recompensa_xp + ' pontos e ' + missao.recompensa_moedas + ' moedas.' +\n            ' Progresso: ' + (missao.progresso || 0) + '%. Status: ' + statusConclusao(missao.concluida) + '.';\n    });\n} else if (tipo === 'consultar_recompensas') {\n    const saldo = rows[0].moedas_usuario;\n    texto = 'Voce tem ' + saldo + ' moedas. Recompensas disponiveis:';\n    rows.forEach(function(recompensa) {\n        texto += '\\n- ' + recompensa.nome + ' (' + recompensa.tipo + '): custa ' + recompensa.custo + ' moedas. ' +\n            recompensa.descricao + ' Resgatada: ' + simNao(recompensa.resgatada) + '.';\n    });\n} else if (tipo === 'consultar_avatar') {\n    const base = rows[0];\n    texto = 'Seu avatar ' + base.avatar_nome + ' esta com humor ' + base.humor +\n        ' e relacionamento nivel ' + base.nivel_relacionamento + '. Voce tem ' + base.moedas_usuario + ' moedas. Itens:';\n    rows.forEach(function(item) {\n        texto += '\\n- ' + item.nome + ' | tipo: ' + item.tipo + ' | raridade: ' + item.raridade +\n            ' | preco: ' + item.preco + ' moedas | adquirido: ' + simNao(item.adquirido) +\n            ' | equipado: ' + simNao(item.equipado) + '.';\n    });\n} else if (tipo === 'consultar_ofensiva') {\n    const ofensiva = rows[0];\n    texto = 'Oi, ' + ofensiva.nome + '! Seu foguinho esta com ' + (ofensiva.dias_atuais || 0) + ' dia(s).' +\n        '\\nProgresso de hoje: ' + (ofensiva.progresso_diario || 0) + '%.' +\n        '\\nQuando completar o progresso diario, voce mantem a sequencia e fica mais perto de uma recompensa especial.';\n} else if (tipo === 'consultar_dicas') {\n    texto = 'Aqui vao dicas sustentaveis baseadas nas acoes cadastradas:';\n    rows.forEach(function(acao) {\n        texto += '\\n- ' + acao.titulo + ': ' + dicaPorCategoria(acao.categoria) +\n            ' Vale ' + acao.valor_xp + ' pontos, ' + acao.valor_moedas + ' moedas e ' + acao.valor_ofensiva + ' ponto(s) de foguinho.';\n    });\n} else if (tipo === 'consultar_perfil') {\n    const usuario = rows[0];\n    texto = 'Ola ' + usuario.nome + '!\\n' +\n        'Nivel: ' + usuario.nivel + '\\n' +\n        'XP: ' + usuario.xp + '\\n' +\n        'Moedas: ' + usuario.moedas + '\\n' +\n        'Avatar: ' + (usuario.avatar_nome || 'sem avatar') + ' (' + (usuario.humor || 'sem humor') + ')\\n' +\n        'Relacionamento com avatar: nivel ' + (usuario.nivel_relacionamento || 1) + '.';\n} else {\n    texto = rows.map(function(row) { return JSON.stringify(row); }).join('\\n');\n}\n\nmsg.ttsText = texto;\nmsg.payload = { chatId: chatId, type: 'message', content: texto };\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1760,
-        "y": 80,
-        "wires": [
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-prepara-tts",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Prepara TTS",
-        "func": "// Envia texto imediatamente e deixa o TTS rodar em paralelo.\nvar texto = msg.ttsText;\nif (!texto) {\n    if (typeof msg.payload === 'string') {\n        texto = msg.payload;\n    } else if (msg.payload && msg.payload.content) {\n        texto = msg.payload.content;\n    }\n}\ntexto = String(texto || 'Mensagem recebida.');\n\nconst payloadTexto = (msg.payload && typeof msg.payload === 'object' && msg.payload.chatId)\n    ? msg.payload\n    : { chatId: msg.chatId, type: 'message', content: texto };\n\nconst msgTexto = Object.assign({}, msg, { payload: payloadTexto });\nconst msgTts = Object.assign({}, msg, {\n    payload: texto,\n    payloadParaTelegram: payloadTexto\n});\n\nreturn [msgTexto, msgTts];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1990,
-        "y": 140,
-        "wires": [
-            [
-                "node-telegram-out-texto",
-                "node-debug-out-texto"
-            ],
-            [
-                "node-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-tts",
-        "type": "watson-text-to-speech",
-        "z": "tab-soulia",
-        "name": "Text to Speech",
-        "lang": "pt-BR",
-        "langhidden": "pt-BR",
-        "langcustom": "NoCustomisationSetting",
-        "langcustomhidden": "",
-        "voice": "pt-BR_IsabelaV3Voice",
-        "voicehidden": "pt-BR_IsabelaV3Voice",
-        "format": "audio/ogg;codecs=opus",
-        "password": "",
-        "apikey": "tqgmMmzh-mbPBgbe84zQ7BiO_TZAsljLJiPSEyv06NLt",
-        "payload-response": false,
-        "service-endpoint": "https://api.au-syd.text-to-speech.watson.cloud.ibm.com/instances/6957792a-bd33-4b95-b5ec-637201ffa776",
-        "x": 2200,
-        "y": 140,
-        "wires": [
-            [
-                "8d4ba568abbecf2f",
-                "f24725617eb32c15"
-            ]
-        ]
-    },
-    {
-        "id": "node-monta-saida-telegram",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Monta Saida Telegram",
-        "func": "const chatId = msg.chatId; // buffer ogg gerado pelo TTS\nconst payloadTexto = msg.payloadParaTelegram; // objeto {chatId, type, content}\n\n// Mensagem de texto para a saida 1\nconst msgTexto = {\n    chatId: chatId,\n    type: 'message',\n    content: (payloadTexto && payloadTexto.content) ? payloadTexto.content : String(payloadTexto || '')\n};\n\nreturn Object.assign({}, msg, { payload: msgTexto });",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 2440,
-        "y": 100,
-        "wires": [
-            [
-                "node-telegram-out-texto",
-                "node-debug-out-texto"
-            ],
-            []
-        ]
-    },
-    {
-        "id": "node-telegram-out-texto",
-        "type": "telegram sender",
-        "z": "tab-soulia",
-        "name": "Enviar Texto Telegram",
-        "bot": "31ad23b9650350d0",
-        "haserroroutput": false,
-        "outputs": 1,
-        "x": 2720,
-        "y": 120,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "node-telegram-out-audio",
-        "type": "telegram sender",
-        "z": "tab-soulia",
-        "name": "Enviar Audio Telegram",
-        "bot": "31ad23b9650350d0",
-        "haserroroutput": false,
-        "outputs": 1,
-        "x": 2760,
-        "y": 200,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "node-catch-erros",
-        "type": "catch",
-        "z": "tab-soulia",
-        "name": "Capturar Erros",
-        "scope": null,
-        "uncaught": false,
-        "x": 180,
-        "y": 440,
-        "wires": [
-            [
-                "node-erro-amigavel",
-                "600ba62635a1805d"
-            ]
-        ]
-    },
-    {
-        "id": "node-erro-amigavel",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Mensagem de Erro Amigavel",
-        "func": "const chatId = msg.chatId || (msg.payload && msg.payload.chatId);\nif (!chatId) {\n    node.warn('Erro sem chatId');\n    return null;\n}\nconst txt = 'Ops, algo deu errado por aqui. Pode tentar de novo em instantes!';\nmsg.ttsText = txt;\nmsg.payload = {\n    chatId: chatId,\n    type: 'message',\n    content: txt\n};\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 520,
-        "y": 440,
-        "wires": [
-            [
-                "node-telegram-out-texto"
-            ]
-        ]
-    },
-    {
-        "id": "node-debug-telegram-in",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG entrada Telegram",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 350,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "node-debug-watson-req",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG request Watson",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 830,
-        "y": 40,
-        "wires": []
-    },
-    {
-        "id": "node-debug-watson-raw",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG retorno Watson bruto",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1270,
-        "y": 40,
-        "wires": []
-    },
-    {
-        "id": "node-debug-sqlite-raw",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG retorno SQLite",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1690,
-        "y": 20,
-        "wires": []
-    },
-    {
-        "id": "node-debug-out-texto",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG saida texto",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 2710,
-        "y": 60,
-        "wires": []
-    },
-    {
-        "id": "node-debug-out-audio",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG saida audio",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 2720,
-        "y": 260,
-        "wires": []
-    },
-    {
-        "id": "node-comment-overview",
-        "type": "comment",
-        "z": "tab-soulia",
-        "name": "SOULIA - Telegram + Watson V2 + SQLite + STT/TTS | Voz: Telegram OGA -> FFmpeg WAV 16k mono -> Watson STT",
-        "info": "",
-        "x": 520,
-        "y": 480,
-        "wires": []
-    },
-    {
-        "id": "600ba62635a1805d",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "debug 36",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 390,
-        "y": 380,
-        "wires": []
-    },
-    {
-        "id": "8d4ba568abbecf2f",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "debug 37",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 2430,
-        "y": 40,
-        "wires": []
-    },
-    {
-        "id": "f24725617eb32c15",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Monta Saida Audio Telegram",
-        "func": "var chat_id = msg.chatId;\nvar audio_buffer = msg.speech;\n\nmsg.payload = {\n  chatId: chat_id,\n  type: 'voice',\n  content: audio_buffer\n};\n\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 2440,
-        "y": 200,
-        "wires": [
-            [
-                "node-telegram-out-audio",
-                "node-debug-out-audio"
-            ]
-        ]
-    },
-    {
-        "id": "637a065493eb5554",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "debug 20",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 710,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "c6a6d819624bb6c8",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "debug 21",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 950,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "node-baixa-audio-telegram",
-        "type": "http request",
-        "z": "tab-soulia",
-        "name": "Baixar Audio Telegram",
-        "method": "GET",
-        "ret": "bin",
-        "paytoqs": "ignore",
-        "url": "",
-        "tls": "",
-        "persist": false,
-        "proxy": "",
-        "insecureHTTPParser": false,
-        "authType": "",
-        "senderr": false,
-        "headers": [],
-        "x": 800,
-        "y": 260,
-        "wires": [
-            [
-                "node-prepara-conversao-wav",
-                "debug-audio-binario"
-            ]
-        ]
-    },
-    {
-        "id": "node-salva-oga",
-        "type": "file",
-        "z": "tab-soulia",
-        "name": "Salvar OGA temporario",
-        "filename": "filename",
-        "filenameType": "msg",
-        "appendNewline": false,
-        "createDir": true,
-        "overwriteFile": "true",
-        "encoding": "none",
-        "x": 1030,
-        "y": 260,
-        "wires": [
-            [
-                "node-converte-wav"
-            ]
-        ]
-    },
-    {
-        "id": "node-converte-wav",
-        "type": "exec",
-        "z": "tab-soulia",
-        "command": "ffmpeg",
-        "addpay": "ffmpegArgs",
-        "append": "",
-        "useSpawn": "false",
-        "timer": "",
-        "winHide": false,
-        "oldrc": false,
-        "name": "Converter OGA para WAV",
-        "x": 1270,
-        "y": 260,
-        "wires": [
-            [
-                "node-valida-conversao-wav"
-            ],
-            [
-                "debug-ffmpeg-stderr"
-            ],
-            [
-                "debug-ffmpeg-code"
-            ]
-        ]
-    },
-    {
-        "id": "node-le-wav",
-        "type": "file in",
-        "z": "tab-soulia",
-        "name": "Ler WAV convertido",
-        "filename": "filename",
-        "filenameType": "msg",
-        "format": "",
-        "chunk": false,
-        "sendError": true,
-        "encoding": "none",
-        "allProps": false,
-        "x": 1500,
-        "y": 260,
-        "wires": [
-            [
-                "node-prepara-audio-watson"
-            ]
-        ]
-    },
-    {
-        "id": "node-prepara-audio-watson",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Prepara Audio Watson WAV",
-        "func": "// O Watson STT recebe o WAV 16 kHz mono gerado pelo FFmpeg.\nif (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui ler o audio convertido. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.headers = {\n    \"Content-Type\": \"audio/wav\"\n};\n\nreturn [msg, null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1730,
-        "y": 260,
-        "wires": [
-            [
-                "node-stt"
-            ],
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "debug-audio-binario",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG audio baixado binario",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1030,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "debug-ffmpeg-stderr",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG ffmpeg stderr",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1510,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "debug-ffmpeg-code",
-        "type": "debug",
-        "z": "tab-soulia",
-        "name": "DEBUG ffmpeg codigo",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1510,
-        "y": 400,
-        "wires": []
-    },
-    {
-        "id": "node-prepara-conversao-wav",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Prepara Conversao WAV",
-        "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui baixar seu audio. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.filename = msg.audioInputPath;\nmsg.ffmpegArgs = '-nostdin -hide_banner -loglevel error -y -i \"' + msg.audioInputPath + '\" -ar 16000 -ac 1 \"' + msg.audioOutputPath + '\"';\nreturn [msg, null];",
-        "outputs": 2,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1030,
-        "y": 260,
-        "wires": [
-            [
-                "node-salva-oga"
-            ],
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-valida-conversao-wav",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "Valida Conversao WAV",
-        "func": "const rc = msg.rc || {};\nif (rc.code !== 0) {\n    const detalhes = rc.message ? ' Detalhes: ' + rc.message : '';\n    node.warn('Falha ao converter audio para WAV.' + detalhes);\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui converter seu audio. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.filename = msg.audioOutputPath;\nreturn [msg, null];",
-        "outputs": 2,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1500,
-        "y": 260,
-        "wires": [
-            [
-                "node-le-wav"
-            ],
-            [
-                "node-prepara-tts"
-            ]
-        ]
-    },
-    {
-        "id": "node-http-telegram-updates",
-        "type": "http in",
-        "z": "tab-soulia",
-        "name": "Receber updates Express",
-        "url": "/telegram/updates",
-        "method": "post",
-        "upload": false,
-        "swaggerDoc": "",
-        "x": 100,
-        "y": 120,
-        "wires": [
-            [
-                "node-telegram-in",
-                "node-http-telegram-ack"
-            ]
-        ]
-    },
-    {
-        "id": "node-http-telegram-ack",
-        "type": "function",
-        "z": "tab-soulia",
-        "name": "ACK Express",
-        "func": "msg.statusCode = 200;\nmsg.payload = { ok: true };\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 350,
-        "y": 200,
-        "wires": [
-            [
-                "node-http-telegram-response"
-            ]
-        ]
-    },
-    {
-        "id": "node-http-telegram-response",
-        "type": "http response",
-        "z": "tab-soulia",
-        "name": "Responder Express",
-        "statusCode": "",
-        "headers": {},
-        "x": 600,
-        "y": 200,
-        "wires": []
-    }
+  {
+    "id": "tab-soulia",
+    "type": "tab",
+    "label": "SoulIA - Telegram + Watson + BD + STT/TTS",
+    "disabled": false,
+    "info": "Fluxo completo: Telegram → Switch (text/voice) → STT (se voz) → Watson Assistant V2 → SQLite (se necessário) → TTS → Telegram"
+  },
+  {
+    "id": "39ebb9245c9f62ac",
+    "type": "tab",
+    "label": "Flow 1",
+    "disabled": true,
+    "info": "",
+    "env": []
+  },
+  {
+    "id": "31ad23b9650350d0",
+    "type": "telegram bot",
+    "botname": "SoulIA",
+    "usernames": "",
+    "chatids": "",
+    "baseapiurl": "",
+    "testenvironment": false,
+    "updatemode": "polling",
+    "addressfamily": "4",
+    "pollinterval": 300,
+    "usesocks": false,
+    "sockshost": "",
+    "socksprotocol": "socks5",
+    "socksport": 6667,
+    "socksusername": "anonymous",
+    "sockspassword": "",
+    "bothost": "",
+    "botpath": "",
+    "localbothost": "0.0.0.0",
+    "localbotport": 8443,
+    "publicbotport": 8443,
+    "privatekey": "",
+    "certificate": "",
+    "useselfsignedcertificate": false,
+    "sslterminated": false,
+    "verboselogging": false
+  },
+  {
+    "id": "82e99d372c81a9bb",
+    "type": "sqlitedb",
+    "db": "/workspace/database.db",
+    "mode": "RWC"
+  },
+  {
+    "id": "b5d13b7b6c6ef517",
+    "type": "global-config",
+    "env": []
+  },
+  {
+    "id": "node-telegram-in",
+    "type": "telegram receiver",
+    "z": "tab-soulia",
+    "name": "Receber Telegram",
+    "bot": "31ad23b9650350d0",
+    "saveDataDir": "",
+    "filterCommands": false,
+    "hasinput": true,
+    "inputs": 1,
+    "handleallupdates": false,
+    "handleprocessupdates": false,
+    "x": 90,
+    "y": 240,
+    "wires": [
+      [
+        "node-switch-tipo",
+        "node-debug-telegram-in"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "node-switch-tipo",
+    "type": "switch",
+    "z": "tab-soulia",
+    "name": "Tipo de mensagem",
+    "property": "payload.type",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "eq",
+        "v": "message",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "voice",
+        "vt": "str"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 2,
+    "x": 350,
+    "y": 200,
+    "wires": [
+      [
+        "node-entrada-texto"
+      ],
+      [
+        "node-entrada-audio"
+      ]
+    ]
+  },
+  {
+    "id": "node-entrada-texto",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Entrada Texto",
+    "func": "msg.chatId = msg.payload.chatId;\nmsg.originalText = String(msg.payload.content || '').trim();\nif (msg.originalText) {\n    flow.set('texto_usuario:' + msg.chatId, msg.originalText);\n}\nmsg.payload = msg.originalText || '/start';\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 580,
+    "y": 140,
+    "wires": [
+      [
+        "node-prepara-watson"
+      ],
+      [
+        "node-telegram-out-texto"
+      ]
+    ]
+  },
+  {
+    "id": "node-entrada-audio",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Entrada Audio",
+    "func": "msg.chatId = msg.payload.chatId;\nmsg.inputType = 'audio';\n\nconst rawId = msg.payload.messageId || msg.payload.message_id || msg._msgid || Date.now();\nconst safeChatId = String(msg.chatId || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');\nconst safeMessageId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst base = '/data/tmp/soulia_' + safeChatId + '_' + safeMessageId;\n\nmsg.audioInputPath = base + '.oga';\nmsg.audioOutputPath = base + '.wav';\nmsg.filename = msg.audioInputPath;\nmsg.url = msg.payload.weblink;\n\nif (!msg.url) {\n    node.warn('Audio sem URL do Telegram.');\n    return [null, null];\n}\n\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 580,
+    "y": 260,
+    "wires": [
+      [
+        "node-baixa-audio-telegram",
+        "637a065493eb5554"
+      ],
+      [
+        "node-telegram-out-texto"
+      ]
+    ]
+  },
+  {
+    "id": "node-stt",
+    "type": "watson-speech-to-text",
+    "z": "tab-soulia",
+    "name": "Speech to Text",
+    "alternatives": "",
+    "speakerlabels": false,
+    "smartformatting": false,
+    "lang": "pt-BR",
+    "langhidden": "pt-BR",
+    "langcustom": "NoCustomisationSetting",
+    "langcustomhidden": "",
+    "custom-weight": "",
+    "band": "BroadbandModel",
+    "bandhidden": "",
+    "keywords": "",
+    "keywords-threshold": "",
+    "word-confidence": false,
+    "apikey": "${WATSON_STT_APIKEY}",
+    "payload-response": false,
+    "streaming-mode": false,
+    "streaming-mute": false,
+    "auto-connect": false,
+    "discard-listening": false,
+    "disable-precheck": false,
+    "service-endpoint": "${WATSON_STT_URL}",
+    "x": 1960,
+    "y": 260,
+    "wires": [
+      [
+        "node-apos-stt",
+        "c6a6d819624bb6c8"
+      ]
+    ]
+  },
+  {
+    "id": "node-apos-stt",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Extrai texto do STT",
+    "func": "var texto = '';\n\nif (typeof msg.transcription === 'string' && msg.transcription.trim()) {\n    texto = msg.transcription.trim();\n} else if (msg.fullresult && msg.fullresult.results && msg.fullresult.results.length) {\n    var alts = msg.fullresult.results[0].alternatives || [];\n    if (alts.length) texto = String(alts[0].transcript || '').trim();\n} else if (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && msg.payload.results) {\n    var results = msg.payload.results;\n    if (results.length && results[0].alternatives && results[0].alternatives.length) {\n        texto = String(results[0].alternatives[0].transcript || '').trim();\n    }\n} else if (typeof msg.payload === 'string') {\n    texto = msg.payload.trim();\n}\n\nif (!texto) {\n    node.warn('STT sem transcricao utilizavel.');\n    return [null, null];\n}\n\nmsg.originalText = texto;\nif (msg.chatId) flow.set('texto_usuario:' + msg.chatId, texto);\nmsg.payload = texto;\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 2180,
+    "y": 260,
+    "wires": [
+      [
+        "node-prepara-watson"
+      ],
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-prepara-watson",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Prepara Watson",
+    "func": "const texto = String(msg.originalText || msg.payload || '').trim();\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || 'unknown';\nconst now = Date.now();\nconst timeoutMs = 2 * 60 * 1000;\nconst lastActivityKey = 'last_activity:' + chatId;\nconst startedKey = 'started:' + chatId;\nconst resetNextKey = 'reset_next:' + chatId;\nconst timeoutHandleKey = 'timeout_handle:' + chatId;\nconst lastActivity = Number(flow.get(lastActivityKey) || 0);\nconst inactive = lastActivity && (now - lastActivity > timeoutMs);\nconst resetByText = /^(\\/start|reiniciar|reiniciar conversa|recomeçar|recomecar|resetar|nova conversa|iniciar novamente|começar de novo|comecar de novo)$/i.test(texto);\nconst resetNext = flow.get(resetNextKey) === true;\nconst shouldReset = inactive || resetByText || resetNext;\n\nif (shouldReset) {\n    const oldTimer = flow.get(timeoutHandleKey);\n    if (oldTimer) clearTimeout(oldTimer);\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, false);\n}\n\nconst oldTimer = flow.get(timeoutHandleKey);\nif (oldTimer) clearTimeout(oldTimer);\nconst timeoutHandle = setTimeout(function() {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, true);\n    flow.set(timeoutHandleKey, null);\n}, timeoutMs);\nflow.set(timeoutHandleKey, timeoutHandle);\n\nmsg.isFirstInteraction = shouldReset || flow.get(startedKey) !== true;\nflow.set(startedKey, true);\nflow.set(lastActivityKey, now);\n\nif (texto) {\n    flow.set('texto_usuario:' + chatId, texto);\n    msg.originalText = texto;\n}\n\nconst assistantApiKey = env.get('WATSON_ASSISTANT_APIKEY') || '';\nconst assistantUrl = env.get('WATSON_ASSISTANT_URL') || '';\nconst assistantId = env.get('WATSON_ASSISTANT_ID') || env.get('WATSON_ENVIRONMENT_ID') || '';\n\nmsg.params = Object.assign({}, msg.params || {}, {\n    session_id: String(chatId)\n});\n\nif (assistantApiKey) msg.params.apikey = assistantApiKey;\nif (assistantUrl) msg.params.endpoint = assistantUrl;\nif (assistantId) msg.params.assistant_id = assistantId;\n\nif (shouldReset) {\n    msg.params.reset_session = true;\n}\n\nmsg.additional_context = Object.assign({}, msg.additional_context || {}, {\n    canal: 'telegram',\n    chat_id: String(chatId),\n    sessao_reiniciada: shouldReset,\n    sessao_expirada: inactive,\n    primeira_interacao: msg.isFirstInteraction\n});\n\nmsg.payload = texto || '/start';\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 800,
+    "y": 140,
+    "wires": [
+      [
+        "node-watson-v2",
+        "node-debug-watson-req"
+      ]
+    ]
+  },
+  {
+    "id": "node-watson-v2",
+    "type": "watson-assistant-v2",
+    "z": "tab-soulia",
+    "name": "Watson SoulIA",
+    "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
+    "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
+    "debug": false,
+    "restart": true,
+    "return_context": true,
+    "alternate_intents": true,
+    "multisession": true,
+    "timeout": "3000",
+    "optout-learning": false,
+    "persist-session-id": false,
+    "x": 1040,
+    "y": 140,
+    "wires": [
+      [
+        "node-interpreta-resposta",
+        "node-debug-watson-raw"
+      ]
+    ]
+  },
+  {
+    "id": "node-interpreta-resposta",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Interpreta Resposta Watson",
+    "func": "const watson = msg.payload || {};\nconst chatId = msg.chatId || 'unknown';\nconst usuarioSessaoKey = 'usuario_id:' + chatId;\nconst usuarioPadraoId = flow.get(usuarioSessaoKey) || '';\nconst textoUsuario = String(\n    msg.originalText ||\n    flow.get('texto_usuario:' + chatId) ||\n    ''\n).trim();\n\nfunction getTextoWatson() {\n    const generic = (watson.output && watson.output.generic) ? watson.output.generic : [];\n    const textos = [];\n\n    generic.forEach(function(item) {\n        if (item.response_type !== 'text') return;\n        if (item.text) textos.push(String(item.text).trim());\n        if (Array.isArray(item.values)) {\n            item.values.forEach(function(value) {\n                if (value && value.text) textos.push(String(value.text).trim());\n            });\n        }\n    });\n\n    return textos.filter(Boolean).join('\\n\\n');\n}\n\nfunction getUserDefined() {\n    const contexto = watson.context || {};\n    const direto = Object.assign({}, contexto.user_defined || {});\n    ['acao_consulta', 'acao', 'action', 'template_resposta', 'template_sem_usuario', 'template_sem_resultado', 'template_email_invalido', 'template_saldo_insuficiente', 'template_item_nao_informado', 'template_item_ja_adquirido', 'item_escolhido', 'item_escolhido_literal', 'intencao_identificada', 'dados_necessarios', 'follow_up', 'requer_follow_up', 'template_item_missao', 'template_item_recompensa', 'template_item_avatar', 'template_item_acao'].forEach(function(chave) {\n        if (contexto[chave] !== undefined && direto[chave] === undefined) direto[chave] = contexto[chave];\n    });\n    const skills = (watson.context && watson.context.skills) ? watson.context.skills : {};\n    const combinado = Object.assign({}, direto);\n\n    for (var key in skills) {\n        const ud = (skills[key] && skills[key].user_defined) ? skills[key].user_defined : {};\n        Object.assign(combinado, ud);\n    }\n\n    return combinado;\n}\n\nfunction getIntentPrincipal() {\n    const intents = (watson.output && Array.isArray(watson.output.intents)) ? watson.output.intents : (Array.isArray(watson.intents) ? watson.intents : []);\n    if (!intents.length) return '';\n    return String(intents[0].intent || '').toLowerCase();\n}\n\nfunction getEntidades() {\n    const rawEntities = (watson.output && Array.isArray(watson.output.entities)) ? watson.output.entities : (Array.isArray(watson.entities) ? watson.entities : []);\n    const entidades = {};\n    rawEntities.forEach(function(entity) {\n        const nome = String(entity.entity || '').toLowerCase();\n        const valor = String(entity.value || '').toLowerCase();\n        if (nome && valor && !entidades[nome]) entidades[nome] = valor;\n    });\n    return entidades;\n}\n\nfunction normalizarAcao(raw) {\n    return String(raw || '').toLowerCase().replace(/\\s+/g, '_');\n}\n\nfunction mapIntentToAcao(intent) {\n    const mapa = {\n        informar_usuario: 'identificar_usuario',\n        login_diario: 'consultar_ofensiva',\n        menu_principal: 'consultar_status',\n        ver_missoes: 'consultar_missoes',\n        concluir_missao: 'consultar_missoes',\n        loja: 'consultar_loja',\n        resgatar_item: 'resgatar_item',\n        equipar_item: 'equipar_item',\n        interagir_avatar: 'consultar_avatar',\n        status_avatar: 'consultar_avatar',\n        inventario: 'consultar_inventario',\n        ver_inventario: 'consultar_inventario',\n        recompensas: 'consultar_recompensas',\n        streak_foguinho: 'consultar_ofensiva',\n        dicas_sustentabilidade: 'consultar_dicas',\n        reiniciar_conversa: 'reiniciar_conversa',\n        despedida: 'encerrar_sessao',\n        personalizar_avatar: 'consultar_avatar',\n        missoes: 'consultar_missoes'\n    };\n    return mapa[intent] || '';\n}\n\nfunction getTemplateVars(texto) {\n    const vars = [];\n    String(texto || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        vars.push(nome);\n        return match;\n    });\n    return vars;\n}\n\nfunction inferirAcaoPorTemplate(texto) {\n    const vars = getTemplateVars(texto);\n    if (!vars.length) return '';\n    if (vars.indexOf('missoes') >= 0 || vars.indexOf('total_missoes') >= 0) return 'consultar_missoes';\n    if (vars.indexOf('inventario') >= 0 || vars.indexOf('itens_comprados') >= 0) return 'consultar_inventario';\n    if (vars.indexOf('itens_avatar') >= 0) return 'consultar_loja';\n    if (vars.indexOf('recompensas') >= 0) return 'consultar_recompensas';\n    if (vars.indexOf('acoes_sustentaveis') >= 0) return 'consultar_dicas';\n    if (vars.indexOf('dias_foguinho') >= 0 || vars.indexOf('progresso_foguinho') >= 0 || vars.indexOf('pontos_acoes') >= 0 || vars.indexOf('moedas_acoes') >= 0 || vars.indexOf('foguinho_acoes') >= 0) return 'consultar_status';\n    if (vars.indexOf('nome_usuario') >= 0 || vars.indexOf('email_usuario') >= 0 || vars.indexOf('nivel_usuario') >= 0 || vars.indexOf('xp_usuario') >= 0) return 'consultar_status';\n    if (vars.indexOf('item_equipado') >= 0 || vars.indexOf('avatar_humor') >= 0 || vars.indexOf('nivel_relacionamento') >= 0 || vars.indexOf('avatar_nome') >= 0) return 'consultar_avatar';\n    return '';\n}\n\nfunction valorPermitido(valor, permitidos) {\n    return permitidos.indexOf(valor) >= 0 ? valor : '';\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction extrairEmail(texto) {\n    let raw = String(texto || '').trim();\n    raw = raw.replace(/^\\/?start\\s*/i, '').trim();\n    const emailMatch = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i);\n    if (emailMatch) return emailMatch[0].trim().toLowerCase();\n    raw = raw.replace(/^(meu email e|meu email é|meu e-mail e|meu e-mail é|email|e-mailCreate|e-mail|usuario|usuário|username|entrar com|pode usar)\\s+/i, '').trim();\n    raw = raw.replace(/[.!?]+$/g, '').trim();\n    return raw.toLowerCase();\n}\n\nfunction temEmailNoTexto(texto) {\n    return /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i.test(String(texto || ''));\n}\n\nfunction extrairItemAvatar(texto) {\n    const normalizado = String(texto || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const itens = [\n        { nome: 'Fone futurista', termos: ['fone futurista', 'fone'] },\n        { nome: 'Mochila digital', termos: ['mochila digital', 'mochila'] },\n        { nome: 'Oculos', termos: ['oculos', 'oculo'] },\n        { nome: 'Bone', termos: ['bone', 'boné'] },\n        { nome: 'Capa', termos: ['capa'] }\n    ];\n\n    for (const item of itens) {\n        if (item.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) {\n            return item.nome;\n        }\n    }\n\n    return '';\n}\n\nfunction normalizarItemAvatar(valor) {\n    const normalizado = String(valor || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/_/g, ' ')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const mapa = {\n        'bone': 'Bone',\n        'chapeu': 'Bone',\n        'oculos': 'Oculos',\n        'oculo': 'Oculos',\n        'capa': 'Capa',\n        'fone': 'Fone futurista',\n        'fone futurista': 'Fone futurista',\n        'mochila': 'Mochila digital',\n        'mochila digital': 'Mochila digital',\n        'mochila sustentavel': 'Mochila digital'\n    };\n\n    return mapa[normalizado] || '';\n}\n\nif (msg.error) {\n    node.warn('Erro retornado pelo Watson.');\n    return [null, null];\n}\n\nconst userDefined = getUserDefined();\nconst textoWatson = getTextoWatson();\nconst intentPrincipal = getIntentPrincipal();\nconst entidades = getEntidades();\nlet acao = normalizarAcao(userDefined.acao_consulta || userDefined.acao || userDefined.action) || mapIntentToAcao(intentPrincipal) || inferirAcaoPorTemplate(userDefined.template_resposta || textoWatson);\n\n// Sem usuario na sessao, e-mail informado tem prioridade sobre qualquer acao do Watson.\nif (!usuarioPadraoId && temEmailNoTexto(textoUsuario)) {\n    acao = 'identificar_usuario';\n} else if (!usuarioPadraoId && intentPrincipal === 'informar_usuario') {\n    acao = 'identificar_usuario';\n}\n\nif (!acao) {\n    if (!textoWatson) return [null, null];\n    msg.ttsText = textoWatson;\n    msg.payload = { chatId: chatId, type: 'message', content: textoWatson };\n    return [null, msg];\n}\n\nmsg.queryType = acao;\nmsg.watsonTemplate = userDefined.template_resposta || textoWatson;\nmsg.watsonTemplateSemUsuario = userDefined.template_sem_usuario || '';\nmsg.watsonTemplateSemResultado = userDefined.template_sem_resultado || '';\nmsg.watsonTemplateEmailInvalido = userDefined.template_email_invalido || '';\nmsg.watsonTemplateSaldoInsuficiente = userDefined.template_saldo_insuficiente || '';\nmsg.watsonTemplateItemNaoInformado = userDefined.template_item_nao_informado || '';\nmsg.watsonTemplateItemJaAdquirido = userDefined.template_item_ja_adquirido || '';\nmsg.watsonTemplateItemMissao = userDefined.template_item_missao || '';\nmsg.watsonTemplateItemRecompensa = userDefined.template_item_recompensa || '';\nmsg.watsonTemplateItemAvatar = userDefined.template_item_avatar || '';\nmsg.watsonTemplateItemAcao = userDefined.template_item_acao || '';\nmsg.intentPrincipal = intentPrincipal;\nmsg.entidadesWatson = entidades;\nmsg.usuarioId = usuarioPadraoId;\nmsg.textoUsuario = textoUsuario;\nmsg.watsonMetadata = {\n    intencao_identificada: userDefined.intencao_identificada || intentPrincipal,\n    acao: acao,\n    dados_necessarios: userDefined.dados_necessarios || '',\n    follow_up: userDefined.follow_up || '',\n    requer_follow_up: userDefined.requer_follow_up || false,\n    item_escolhido: userDefined.item_escolhido || entidades.item_avatar || '',\n    item_escolhido_literal: userDefined.item_escolhido_literal || ''\n};\n\nif (acao === 'reiniciar_conversa' || acao === 'encerrar_sessao') {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set('started:' + chatId, false);\n    flow.set('reset_next:' + chatId, true);\n    if (!msg.watsonTemplate) return [null, null];\n    msg.ttsText = msg.watsonTemplate;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'identificar_usuario') {\n    const email = sqlTexto(extrairEmail(textoUsuario));\n    msg.emailInformado = email;\n    msg.queryType = 'identificar_usuario';\n\n    if (!email || !email.includes('@')) {\n        const templateEmail = msg.watsonTemplateEmailInvalido || msg.watsonTemplate;\n        if (!templateEmail) return [null, null];\n        msg.ttsText = templateEmail;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    msg.topic = \"SELECT u.id, u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id WHERE lower(trim(u.email)) = lower(trim('\" + email + \"')) ORDER BY o.data_ofensiva DESC LIMIT 1\";\n    return [msg, null];\n}\n\nif (!usuarioPadraoId) {\n    const templateSemUsuario = msg.watsonTemplateSemUsuario || msg.watsonTemplate;\n    if (!templateSemUsuario) return [null, null];\n    msg.ttsText = templateSemUsuario;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'consultar_status' || acao === 'consultar_perfil' || acao === 'perfil' || acao === 'usuario') {\n    msg.queryType = 'consultar_status';\n    msg.topic = \"SELECT u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_missoes' || acao === 'missoes' || acao === 'concluir_missao') {\n    const tipoMissao = valorPermitido(entidades.tipo_missao || '', ['diaria', 'diária', 'semanal', 'sustentavel', 'sustentável']);\n    const tipoNormalizado = tipoMissao.replace('á', 'a').replace('é', 'e');\n    msg.queryType = 'consultar_missoes';\n    msg.topic = \"SELECT m.id, m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + usuarioPadraoId + \"' WHERE m.ativa = 1\" + (tipoNormalizado ? \" AND m.tipo = '\" + tipoNormalizado + \"'\" : \"\") + \" ORDER BY m.recompensa_xp\";\n} else if (acao === 'consultar_recompensas' || acao === 'recompensas') {\n    const tipoRecompensa = valorPermitido(entidades.recompensa_tipo || '', ['desconto', 'item_exclusivo', 'pontos']);\n    msg.queryType = 'consultar_recompensas';\n    msg.topic = \"SELECT r.nome, r.tipo, r.custo, r.descricao, u.moedas AS moedas_usuario, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM recompensas r CROSS JOIN usuarios u LEFT JOIN recompensas_usuario ru ON ru.recompensa_id = r.id AND ru.usuario_id = u.id WHERE r.ativa = 1 AND u.id = '\" + usuarioPadraoId + \"'\" + (tipoRecompensa ? \" AND r.tipo = '\" + tipoRecompensa + \"'\" : \"\") + \" ORDER BY r.custo, r.nome\";\n} else if (acao === 'equipar_item' || acao === 'resgatar_item') {\n    const itemAvatar = normalizarItemAvatar(userDefined.item_escolhido || entidades.item_avatar) || extrairItemAvatar(textoUsuario);\n    msg.queryType = acao;\n    msg.itemAvatarBuscado = itemAvatar;\n\n    if (!itemAvatar) {\n        const templateItemNaoInformado = msg.watsonTemplateItemNaoInformado || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateItemNaoInformado) return [null, null];\n        msg.ttsText = templateItemNaoInformado;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    const itemSql = sqlTexto(itemAvatar);\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, a.nome AS avatar_nome, ia.id AS item_avatar_id, ia.nome AS item_nome, ia.preco AS preco_item, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' AND lower(ia.nome) = lower('\" + itemSql + \"') LIMIT 1\";\n} else if (acao === 'consultar_inventario' || acao === 'inventario' || acao === 'ver_inventario') {\n    msg.queryType = 'consultar_inventario';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, 1 AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN inventario_usuario iu ON iu.usuario_id = u.id JOIN itens_avatar ia ON ia.id = iu.item_avatar_id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY equipado DESC, ia.nome\";\n} else if (acao === 'consultar_loja' || acao === 'consultar_avatar' || acao === 'personalizar_avatar' || acao === 'consultar_itens') {\n    const tipoItem = valorPermitido(entidades.item_avatar || '', ['acessorio', 'roupa', 'skin']);\n    msg.queryType = acao === 'consultar_loja' ? 'consultar_loja' : 'consultar_avatar';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id CROSS JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"'\" + (tipoItem ? \" AND ia.tipo = '\" + tipoItem + \"'\" : \"\") + \" ORDER BY adquirido DESC, equipado DESC, ia.preco, ia.nome\";\n} else if (acao === 'consultar_ofensiva' || acao === 'streak_foguinho' || acao === 'ofensiva') {\n    msg.queryType = 'consultar_ofensiva';\n    msg.topic = \"SELECT u.nome, u.nivel, u.xp, u.moedas, o.dias_atuais, o.progresso_diario, o.data_ofensiva, o.concluida, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_dicas' || acao === 'dicas_sustentabilidade' || acao === 'consultar_acoes') {\n    const categoria = valorPermitido(entidades.acao_sustentavel || '', ['economizar_agua', 'economizar_energia', 'plantar', 'reciclar']);\n    msg.queryType = 'consultar_dicas';\n    msg.topic = \"SELECT a.titulo, a.categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada FROM acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.acao_sustentavel_id = a.id AND au.usuario_id = '\" + usuarioPadraoId + \"'\" + (categoria ? \" WHERE a.categoria = '\" + categoria + \"'\" : \"\") + \" GROUP BY a.id ORDER BY a.valor_xp DESC, a.titulo\";\n} else {\n    return [null, null];\n}\n\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1300,
+    "y": 140,
+    "wires": [
+      [
+        "node-sqlite"
+      ],
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-sqlite",
+    "type": "sqlite",
+    "z": "tab-soulia",
+    "mydb": "82e99d372c81a9bb",
+    "sqlquery": "msg.topic",
+    "sql": "",
+    "name": "Consultar BD",
+    "x": 1530,
+    "y": 80,
+    "wires": [
+      [
+        "node-formata-bd",
+        "node-debug-sqlite-raw"
+      ]
+    ]
+  },
+  {
+    "id": "node-formata-bd",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Formata Resposta BD",
+    "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst chatId = msg.chatId;\nconst tipo = msg.queryType || 'consulta';\nlet template = String(msg.watsonTemplate || '').trim();\n\nfunction simNao(valor) {\n    return Number(valor) === 1 ? 'sim' : 'nao';\n}\n\nfunction statusConclusao(valor) {\n    return Number(valor) === 1 ? 'concluida' : 'pendente';\n}\n\nfunction lista(linhas) {\n    return linhas.filter(Boolean).join('\\n');\n}\n\nfunction textoOuVazio(valor) {\n    return valor === undefined || valor === null ? '' : String(valor);\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction renderizarTextoFinal(template, vars) {\n    const texto = renderizarTemplate(template, vars);\n    if (!texto) return null;\n    msg.templateVars = vars;\n    msg.watsonMetadata = msg.watsonMetadata || {};\n    msg.ttsText = texto;\n    msg.payload = { chatId: chatId, type: 'message', content: texto };\n    return msg;\n}\n\nfunction renderizarTemplate(template, vars) {\n    return String(template || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        return textoOuVazio(vars[nome]);\n    }).trim();\n}\n\nfunction renderizarLista(linhas, itemTemplate) {\n    if (!itemTemplate) return JSON.stringify(linhas);\n    return lista(linhas.map(function(linha) {\n        return renderizarTemplate(itemTemplate, linha);\n    }));\n}\n\nconst vars = {};\nvars.item_nome = msg.itemAvatarBuscado || '';\n\nfunction enviarSqlMutacao(queryType, topic) {\n    msg.queryType = queryType;\n    msg.topic = topic;\n    return [null, msg];\n}\n\nfunction finalizarMutacaoAvatar() {\n    const dados = msg.mutacaoAvatar || {};\n    const finalVars = Object.assign({}, dados.vars || {});\n    const finalTemplate = String(dados.template || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, finalVars);\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'resgatar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('resgatar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'resgatar_item_inserir') {\n    return finalizarMutacaoAvatar();\n}\n\nif (tipo === 'equipar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('equipar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'equipar_item_inserir' || tipo === 'equipar_item_desequipar') {\n    const dados = msg.mutacaoAvatar || {};\n    if (tipo === 'equipar_item_inserir') {\n        return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n    }\n    return enviarSqlMutacao('equipar_item_finalizar', \"UPDATE inventario_usuario SET equipado = 1 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"' AND item_avatar_id = '\" + sqlTexto(dados.item_avatar_id) + \"'\");\n}\n\nif (tipo === 'equipar_item_finalizar') {\n    return finalizarMutacaoAvatar();\n}\n\nif (!rows.length) {\n    vars.resultado = '[]';\n    vars.email_informado = msg.emailInformado || '';\n    template = String(msg.watsonTemplateSemResultado || template || '').trim();\n} else if (tipo === 'identificar_usuario') {\n    const usuario = rows[0];\n    flow.set('usuario_id:' + chatId, usuario.id);\n    flow.set('usuario_nome:' + chatId, usuario.nome);\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n} else if (tipo === 'consultar_status') {\n    const usuario = rows[0];\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n    vars.pontos_acoes = usuario.pontos_acoes || 0;\n    vars.moedas_acoes = usuario.moedas_acoes || 0;\n    vars.foguinho_acoes = usuario.foguinho_acoes || 0;\n} else if (tipo === 'consultar_missoes') {\n    const missoes = rows.map(function(missao) {\n        return Object.assign({}, missao, {\n            progresso: missao.progresso || 0,\n            status_missao: statusConclusao(missao.concluida)\n        });\n    });\n    vars.missoes = renderizarLista(missoes, msg.watsonTemplateItemMissao);\n    vars.total_missoes = rows.length;\n} else if (tipo === 'consultar_recompensas') {\n    vars.moedas_usuario = rows[0].moedas_usuario;\n    const recompensas = rows.map(function(recompensa) {\n        return Object.assign({}, recompensa, {\n            resgatada_texto: simNao(recompensa.resgatada)\n        });\n    });\n    vars.recompensas = renderizarLista(recompensas, msg.watsonTemplateItemRecompensa);\n} else if (tipo === 'equipar_item' || tipo === 'resgatar_item') {\n    const item = rows[0];\n    vars.usuario_id = item.usuario_id;\n    vars.moedas_usuario = item.moedas_usuario;\n    vars.avatar_nome = item.avatar_nome || '';\n    vars.item_nome = item.item_nome || msg.itemAvatarBuscado || '';\n    vars.preco_item = item.preco_item || 0;\n    vars.adquirido_texto = simNao(item.adquirido);\n    vars.equipado_texto = simNao(item.equipado);\n\n    const adquirido = Number(item.adquirido) === 1;\n    const saldo = Number(item.moedas_usuario || 0);\n    const preco = Number(item.preco_item || 0);\n\n    if (!adquirido && saldo < preco) {\n        template = String(msg.watsonTemplateSaldoInsuficiente || msg.watsonTemplateSemResultado || template || '').trim();\n    } else if (tipo === 'resgatar_item' && adquirido) {\n        template = String(msg.watsonTemplateItemJaAdquirido || template || '').trim();\n    } else {\n        if (!adquirido) vars.moedas_usuario = saldo - preco;\n        msg.mutacaoAvatar = {\n            usuario_id: item.usuario_id,\n            item_avatar_id: item.item_avatar_id,\n            vars: Object.assign({}, vars),\n            template: template\n        };\n\n        if (!adquirido) {\n            return enviarSqlMutacao(\n                tipo === 'resgatar_item' ? 'resgatar_item_debitar' : 'equipar_item_debitar',\n                \"UPDATE usuarios SET moedas = moedas - \" + preco + \" WHERE id = '\" + sqlTexto(item.usuario_id) + \"' AND moedas >= \" + preco\n            );\n        }\n\n        if (tipo === 'equipar_item') {\n            return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(item.usuario_id) + \"'\");\n        }\n    }\n} else if (tipo === 'consultar_inventario') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.inventario = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    vars.itens_comprados = vars.inventario;\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : 'Nenhum';\n} else if (tipo === 'consultar_loja' || tipo === 'consultar_avatar') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.itens_avatar = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : '';\n} else if (tipo === 'consultar_ofensiva') {\n    const ofensiva = rows[0];\n    vars.nome_usuario = ofensiva.nome;\n    vars.nivel_usuario = ofensiva.nivel;\n    vars.xp_usuario = ofensiva.xp;\n    vars.moedas_usuario = ofensiva.moedas;\n    vars.dias_foguinho = ofensiva.dias_atuais || 0;\n    vars.progresso_foguinho = ofensiva.progresso_diario || 0;\n    vars.data_foguinho = ofensiva.data_ofensiva || '';\n    vars.foguinho_concluido = simNao(ofensiva.concluida);\n    vars.pontos_acoes = ofensiva.pontos_acoes || 0;\n    vars.moedas_acoes = ofensiva.moedas_acoes || 0;\n    vars.foguinho_acoes = ofensiva.foguinho_acoes || 0;\n} else if (tipo === 'consultar_dicas') {\n    const acoes = rows.map(function(acao) {\n        return Object.assign({}, acao, {\n            realizada_texto: simNao(acao.realizada)\n        });\n    });\n    vars.acoes_sustentaveis = renderizarLista(acoes, msg.watsonTemplateItemAcao);\n}\n\nif (!template) return null;\n\nconst texto = renderizarTemplate(template, vars);\nif (!texto) return null;\n\nmsg.templateVars = vars;\nmsg.watsonMetadata = msg.watsonMetadata || {};\nmsg.ttsText = texto;\nmsg.payload = { chatId: chatId, type: 'message', content: texto };\nreturn msg;",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1760,
+    "y": 80,
+    "wires": [
+      [
+        "node-prepara-tts"
+      ],
+      [
+        "node-sqlite"
+      ]
+    ]
+  },
+  {
+    "id": "node-prepara-tts",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Prepara TTS",
+    "func": "var texto = msg.ttsText;\nif (!texto) {\n    if (typeof msg.payload === 'string') {\n        texto = msg.payload;\n    } else if (msg.payload && msg.payload.content) {\n        texto = msg.payload.content;\n    }\n}\n\ntexto = String(texto || '').trim();\nif (!texto) return [null, null];\n\nconst payloadTexto = (msg.payload && typeof msg.payload === 'object' && msg.payload.chatId)\n    ? msg.payload\n    : { chatId: msg.chatId, type: 'message', content: texto };\n\nconst msgTexto = Object.assign({}, msg, { payload: payloadTexto });\nconst msgTts = Object.assign({}, msg, {\n    payload: texto,\n    payloadParaTelegram: payloadTexto\n});\n\nreturn [msgTexto, msgTts];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1990,
+    "y": 140,
+    "wires": [
+      [
+        "node-telegram-out-texto",
+        "node-debug-out-texto"
+      ],
+      [
+        "node-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-tts",
+    "type": "watson-text-to-speech",
+    "z": "tab-soulia",
+    "name": "Text to Speech",
+    "lang": "pt-BR",
+    "langhidden": "pt-BR",
+    "langcustom": "NoCustomisationSetting",
+    "langcustomhidden": "",
+    "voice": "pt-BR_IsabelaV3Voice",
+    "voicehidden": "pt-BR_IsabelaV3Voice",
+    "format": "audio/ogg;codecs=opus",
+    "password": "",
+    "apikey": "${WATSON_TTS_APIKEY}",
+    "payload-response": false,
+    "service-endpoint": "${WATSON_TTS_URL}",
+    "x": 2200,
+    "y": 140,
+    "wires": [
+      [
+        "8d4ba568abbecf2f"
+      ]
+    ]
+  },
+  {
+    "id": "node-monta-saida-telegram",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Monta Saida Telegram",
+    "func": "const chatId = msg.chatId; // buffer ogg gerado pelo TTS\nconst payloadTexto = msg.payloadParaTelegram; // objeto {chatId, type, content}\n\n// Mensagem de texto para a saida 1\nconst msgTexto = {\n    chatId: chatId,\n    type: 'message',\n    content: (payloadTexto && payloadTexto.content) ? payloadTexto.content : String(payloadTexto || '')\n};\n\nreturn Object.assign({}, msg, { payload: msgTexto });",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 2440,
+    "y": 100,
+    "wires": [
+      [
+        "node-telegram-out-texto",
+        "node-debug-out-texto"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "node-telegram-out-texto",
+    "type": "telegram sender",
+    "z": "tab-soulia",
+    "name": "Enviar Texto Telegram",
+    "bot": "31ad23b9650350d0",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 2720,
+    "y": 120,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "node-telegram-out-audio",
+    "type": "telegram sender",
+    "z": "tab-soulia",
+    "name": "Enviar Audio Telegram",
+    "bot": "31ad23b9650350d0",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 2760,
+    "y": 200,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "node-catch-erros",
+    "type": "catch",
+    "z": "tab-soulia",
+    "name": "Capturar Erros",
+    "scope": null,
+    "uncaught": false,
+    "x": 180,
+    "y": 440,
+    "wires": [
+      [
+        "node-erro-amigavel",
+        "600ba62635a1805d"
+      ]
+    ]
+  },
+  {
+    "id": "node-erro-amigavel",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Mensagem de Erro Amigavel",
+    "func": "if (msg.errorHandled) return null;\nmsg.errorHandled = true;\n\nconst erro = msg.error || {};\nconst partes = [];\n\nif (erro.message) partes.push('message=' + erro.message);\nif (erro.source) {\n    partes.push('source=' + [erro.source.id, erro.source.type, erro.source.name].filter(Boolean).join('/'));\n}\nif (erro.stack) partes.push('stack=' + erro.stack);\n\ntry {\n    partes.push('error_json=' + JSON.stringify(erro));\n} catch (e) {\n    partes.push('error_raw=' + String(erro));\n}\n\nnode.warn(partes.length ? partes.join(' | ') : 'Erro capturado no fluxo sem detalhes.');\n\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || (msg.originalMessage && msg.originalMessage.chat && msg.originalMessage.chat.id);\nconst texto = 'Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?';\n\nmsg.ttsText = texto;\nmsg.payload = {\n    chatId: chatId,\n    type: 'message',\n    content: texto\n};\n\nreturn chatId ? msg : null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 440,
+    "wires": [
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-debug-telegram-in",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG entrada Telegram",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 350,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "node-debug-watson-req",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG request Watson",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 830,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "node-debug-watson-raw",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG retorno Watson bruto",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1270,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "node-debug-sqlite-raw",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG retorno SQLite",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1690,
+    "y": 20,
+    "wires": []
+  },
+  {
+    "id": "node-debug-out-texto",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG saida texto",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 2710,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "node-debug-out-audio",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG saida audio",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 2720,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "node-comment-overview",
+    "type": "comment",
+    "z": "tab-soulia",
+    "name": "SOULIA - Telegram + Watson V2 + SQLite + STT/TTS | Voz: Telegram OGA -> FFmpeg WAV 16k mono -> Watson STT",
+    "info": "",
+    "x": 520,
+    "y": 480,
+    "wires": []
+  },
+  {
+    "id": "600ba62635a1805d",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "debug 36",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "false",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 390,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "8d4ba568abbecf2f",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "debug 37",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 2430,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "f24725617eb32c15",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Monta Saida Audio Telegram",
+    "func": "var chat_id = msg.chatId;\nvar audio_buffer = msg.speech;\n\nmsg.payload = {\n  chatId: chat_id,\n  type: 'voice',\n  content: audio_buffer\n};\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 2440,
+    "y": 200,
+    "wires": [
+      [
+        "node-telegram-out-audio",
+        "node-debug-out-audio"
+      ]
+    ]
+  },
+  {
+    "id": "637a065493eb5554",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "debug 20",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 710,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "c6a6d819624bb6c8",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "debug 21",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 950,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "node-baixa-audio-telegram",
+    "type": "http request",
+    "z": "tab-soulia",
+    "name": "Baixar Audio Telegram",
+    "method": "GET",
+    "ret": "bin",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 800,
+    "y": 260,
+    "wires": [
+      [
+        "node-prepara-conversao-wav",
+        "debug-audio-binario"
+      ]
+    ]
+  },
+  {
+    "id": "node-salva-oga",
+    "type": "file",
+    "z": "tab-soulia",
+    "name": "Salvar OGA temporario",
+    "filename": "filename",
+    "filenameType": "msg",
+    "appendNewline": false,
+    "createDir": true,
+    "overwriteFile": "true",
+    "encoding": "none",
+    "x": 1030,
+    "y": 260,
+    "wires": [
+      [
+        "node-converte-wav"
+      ]
+    ]
+  },
+  {
+    "id": "node-converte-wav",
+    "type": "exec",
+    "z": "tab-soulia",
+    "command": "ffmpeg",
+    "addpay": "ffmpegArgs",
+    "append": "",
+    "useSpawn": "false",
+    "timer": "",
+    "winHide": false,
+    "oldrc": false,
+    "name": "Converter OGA para WAV",
+    "x": 1270,
+    "y": 260,
+    "wires": [
+      [
+        "node-valida-conversao-wav"
+      ],
+      [
+        "debug-ffmpeg-stderr"
+      ],
+      [
+        "debug-ffmpeg-code"
+      ]
+    ]
+  },
+  {
+    "id": "node-le-wav",
+    "type": "file in",
+    "z": "tab-soulia",
+    "name": "Ler WAV convertido",
+    "filename": "filename",
+    "filenameType": "msg",
+    "format": "",
+    "chunk": false,
+    "sendError": true,
+    "encoding": "none",
+    "allProps": false,
+    "x": 1500,
+    "y": 260,
+    "wires": [
+      [
+        "node-prepara-audio-watson"
+      ]
+    ]
+  },
+  {
+    "id": "node-prepara-audio-watson",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Prepara Audio Watson WAV",
+    "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('WAV convertido vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.headers = {\n    \"Content-Type\": \"audio/wav\"\n};\n\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1730,
+    "y": 260,
+    "wires": [
+      [
+        "node-stt"
+      ],
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "debug-audio-binario",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG audio baixado binario",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1030,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "debug-ffmpeg-stderr",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG ffmpeg stderr",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1510,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "debug-ffmpeg-code",
+    "type": "debug",
+    "z": "tab-soulia",
+    "name": "DEBUG ffmpeg codigo",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1510,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "node-prepara-conversao-wav",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Prepara Conversao WAV",
+    "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('Audio baixado vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.filename = msg.audioInputPath;\nmsg.ffmpegArgs = '-nostdin -hide_banner -loglevel error -y -i \"' + msg.audioInputPath + '\" -ar 16000 -ac 1 \"' + msg.audioOutputPath + '\"';\nreturn [msg, null];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1030,
+    "y": 260,
+    "wires": [
+      [
+        "node-salva-oga"
+      ],
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-valida-conversao-wav",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "Valida Conversao WAV",
+    "func": "const rc = msg.rc || {};\nif (rc.code !== 0) {\n    const detalhes = rc.message ? ' Detalhes: ' + rc.message : '';\n    node.warn('Falha ao converter audio para WAV.' + detalhes);\n    return [null, null];\n}\n\nmsg.filename = msg.audioOutputPath;\nreturn [msg, null];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1500,
+    "y": 260,
+    "wires": [
+      [
+        "node-le-wav"
+      ],
+      [
+        "node-prepara-tts"
+      ]
+    ]
+  },
+  {
+    "id": "node-http-telegram-ack",
+    "type": "function",
+    "z": "tab-soulia",
+    "name": "ACK Express",
+    "func": "msg.statusCode = 200;\nmsg.payload = { ok: true };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 210,
+    "y": 60,
+    "wires": [
+      [
+        "node-http-telegram-response"
+      ]
+    ]
+  },
+  {
+    "id": "node-http-telegram-response",
+    "type": "http response",
+    "z": "tab-soulia",
+    "name": "Responder Express",
+    "statusCode": "",
+    "headers": {},
+    "x": 450,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "b9d31f35851a0bbb",
+    "type": "telegram receiver",
+    "z": "39ebb9245c9f62ac",
+    "name": "Receber Telegram",
+    "bot": "31ad23b9650350d0",
+    "saveDataDir": "",
+    "filterCommands": false,
+    "hasinput": true,
+    "inputs": 1,
+    "handleallupdates": false,
+    "handleprocessupdates": false,
+    "x": 250,
+    "y": 260,
+    "wires": [
+      [
+        "9f1e066f80f0b1f6",
+        "129e864fa403ca9e"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "fb228eb92560dcf4",
+    "type": "telegram sender",
+    "z": "39ebb9245c9f62ac",
+    "name": "Enviar Texto Telegram",
+    "bot": "31ad23b9650350d0",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 1140,
+    "y": 160,
+    "wires": [
+      [
+        "67d0f569a1cd5300"
+      ]
+    ]
+  },
+  {
+    "id": "9f1e066f80f0b1f6",
+    "type": "debug",
+    "z": "39ebb9245c9f62ac",
+    "name": "Mensagem Entrada",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 490,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "67d0f569a1cd5300",
+    "type": "debug",
+    "z": "39ebb9245c9f62ac",
+    "name": "Mensagem Saída",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1350,
+    "y": 360,
+    "wires": []
+  },
+  {
+    "id": "d56fcd68fb30041c",
+    "type": "watson-assistant-v2",
+    "z": "39ebb9245c9f62ac",
+    "name": "Watson SoulIA",
+    "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
+    "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
+    "debug": false,
+    "restart": true,
+    "return_context": true,
+    "alternate_intents": true,
+    "multisession": true,
+    "timeout": "3000",
+    "optout-learning": false,
+    "persist-session-id": false,
+    "x": 700,
+    "y": 160,
+    "wires": [
+      [
+        "fb228eb92560dcf4",
+        "0f8592e39e31df80",
+        "460fe07ae445702e"
+      ]
+    ]
+  },
+  {
+    "id": "0f8592e39e31df80",
+    "type": "debug",
+    "z": "39ebb9245c9f62ac",
+    "name": "Resposta do Watson",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 880,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "129e864fa403ca9e",
+    "type": "function",
+    "z": "39ebb9245c9f62ac",
+    "name": "Prepara Watson",
+    "func": "const newMessage = {\n    payload: '/start'\n}\n\n newMessage.payload = msg.payload.content;\n \nreturn newMessage;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 160,
+    "wires": [
+      [
+        "d56fcd68fb30041c",
+        "c3a60eb3cc6f5652"
+      ]
+    ]
+  },
+  {
+    "id": "c3a60eb3cc6f5652",
+    "type": "debug",
+    "z": "39ebb9245c9f62ac",
+    "name": "Mensagem para Watson",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 690,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "460fe07ae445702e",
+    "type": "function",
+    "z": "39ebb9245c9f62ac",
+    "name": "function 1",
+    "func": "return msg.payload.output.generic[0].text;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 930,
+    "y": 220,
+    "wires": [
+      [
+        "fb228eb92560dcf4"
+      ]
+    ]
+  }
 ]
