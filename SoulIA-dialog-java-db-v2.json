@@ -89,10 +89,22 @@
           "text": "criar usuario"
         },
         {
-          "text": "cadastrar lyvia@soulai.com"
+          "text": "registrar meu email"
         },
         {
-          "text": "registrar meu email"
+          "text": "cadastrar usuario"
+        },
+        {
+          "text": "criar minha conta"
+        },
+        {
+          "text": "quero criar um cadastro"
+        },
+        {
+          "text": "me cadastrar no app"
+        },
+        {
+          "text": "fazer cadastro"
         }
       ]
     },
@@ -803,13 +815,13 @@
     },
     {
       "type": "standard",
-      "title": "Pedir e-mail para cadastro/status",
+      "title": "Cadastrar usuario",
       "output": {
         "generic": [
           {
             "values": [
               {
-                "text": "Perfeito, vamos começar. Para carregar ou criar sua experiência, me envie o e-mail cadastrado."
+                "text": "Perfeito, vamos criar seu cadastro. Me envie o e-mail que você quer usar."
               }
             ],
             "response_type": "text",
@@ -820,13 +832,17 @@
       "conditions": "#cadastro_nome",
       "dialog_node": "pedir_email_cadastro",
       "context": {
-        "intencao_identificada": "cadastro_nome",
+        "intencao_identificada": "cadastro_usuario",
         "dados_necessarios": [
           "email_usuario"
         ],
         "requer_follow_up": true,
-        "follow_up": "Aguardar e-mail do usuário.",
-        "template_resposta": "Perfeito, vamos começar. Para carregar ou criar sua experiência, me envie o e-mail cadastrado."
+        "follow_up": "Aguardar e-mail único para cadastro.",
+        "template_resposta": "Perfeito, vamos criar seu cadastro. Me envie o e-mail que você quer usar.",
+        "acao": "solicitar_cadastro_usuario",
+        "template_email_invalido": "Não consegui identificar um e-mail válido para cadastro. Pode enviar algo como nome@email.com?",
+        "template_email_ja_cadastrado": "Esse e-mail já está cadastrado. Você pode entrar com {{email_usuario}} ou usar outro e-mail para criar uma nova conta.",
+        "template_cadastro_sucesso": "Cadastro criado com sucesso. Boas-vindas à SoulIA, {{nome_usuario}}! Seu e-mail {{email_usuario}} já está ativo. Você começou no nível {{nivel_usuario}}, com {{moedas_usuario}} moedas e o avatar {{avatar_nome}}."
       },
       "previous_sibling": "reiniciar_conversa"
     },
