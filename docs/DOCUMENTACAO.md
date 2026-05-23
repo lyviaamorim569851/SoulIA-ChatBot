@@ -18,7 +18,7 @@ O projeto demonstra como uma solucao de assistente virtual pode:
 - Converter audio do Telegram para um formato aceito pelo Watson.
 - Transcrever audio para texto com IBM Watson Speech to Text.
 - Interpretar a intencao do usuario com IBM Watson Assistant.
-- Consultar dados academicos em SQLite, como faltas e notas.
+- Consultar dados de gamificacao em SQLite, como usuarios, missoes, acoes sustentaveis, recompensas, inventario, conversas e ofensivas.
 - Responder o usuario por texto.
 - Gerar resposta falada com IBM Watson Text to Speech.
 - Centralizar o fluxo de automacao no Node-RED.
@@ -81,7 +81,7 @@ SoulAiApp/
 | IA conversacional | IBM Watson Assistant V2 | Interpreta mensagens e retorna respostas/acoes |
 | Voz para texto | IBM Watson Speech to Text | Transcreve audio enviado pelo usuario |
 | Texto para voz | IBM Watson Text to Speech | Gera audio da resposta |
-| Banco de dados | SQLite | Guarda dados academicos consultados pelo fluxo |
+| Banco de dados | SQLite | Guarda dados de gamificacao, conversas e progresso do SoulAI |
 | Audio | FFmpeg | Converte audio `.oga` do Telegram para `.wav` |
 | Container | Docker e Docker Compose | Empacota ambiente, dependencias e volumes |
 
@@ -218,25 +218,51 @@ No host, esse arquivo e persistido em:
 workspace/database.db
 ```
 
-O arquivo `node-red/schema.sql` cria a tabela:
-
-```sql
-CREATE TABLE IF NOT EXISTS AlunosFaltas (
-  RM_Aluno TEXT PRIMARY KEY,
-  NM_Aluno TEXT NOT NULL,
-  NR_Faltas INTEGER DEFAULT 0,
-  cp_1 REAL,
-  cp_2 REAL,
-  gs_1 REAL,
-  media_final REAL
-);
-```
-
-Tambem insere uma linha de exemplo:
+O arquivo `node-red/schema.sql` foi atualizado a partir do DER em `docs/ER-banco.png`, com nomes traduzidos para portugues. Ele cria as seguintes tabelas:
 
 ```text
-RM001 | Maria Silva | 3 faltas | CP1 8.5 | CP2 7.0 | GS1 9.0 | media 8.2
+usuarios
+avatares
+acoes_sustentaveis
+acoes_usuario
+missoes
+missoes_usuario
+ofensivas_usuario
+recompensas
+recompensas_usuario
+itens_avatar
+inventario_usuario
+conversas
+mensagens_conversa
 ```
+
+O schema tambem inclui dados demonstrativos:
+
+```text
+usuario-demo-soulai
+avatar-demo-soulai
+missoes sustentaveis iniciais
+acoes sustentaveis iniciais
+itens de avatar iniciais
+conversa demonstrativa
+```
+
+Principais relacionamentos:
+
+| Origem | Relacionamento | Destino |
+|---|---|---|
+| `avatares.usuario_id` | pertence a | `usuarios.id` |
+| `acoes_usuario.usuario_id` | pertence a | `usuarios.id` |
+| `acoes_usuario.acao_sustentavel_id` | referencia | `acoes_sustentaveis.id` |
+| `missoes_usuario.usuario_id` | pertence a | `usuarios.id` |
+| `missoes_usuario.missao_id` | referencia | `missoes.id` |
+| `ofensivas_usuario.usuario_id` | pertence a | `usuarios.id` |
+| `conversas.usuario_id` | pertence a | `usuarios.id` |
+| `mensagens_conversa.conversa_id` | pertence a | `conversas.id` |
+| `recompensas_usuario.usuario_id` | pertence a | `usuarios.id` |
+| `recompensas_usuario.recompensa_id` | referencia | `recompensas.id` |
+| `inventario_usuario.usuario_id` | pertence a | `usuarios.id` |
+| `inventario_usuario.item_avatar_id` | referencia | `itens_avatar.id` |
 
 O `docker/entrypoint.sh` inicializa o banco automaticamente na primeira execucao, apenas se `/workspace/database.db` ainda nao existir.
 
@@ -502,7 +528,7 @@ watson.output.generic
 
 Somente itens com `response_type === "text"` entram na resposta.
 
-2. Extrair a acao definida no contexto do Watson:
+2. Extrair a acao definida no contexto do Watson, quando existir:
 
 ```js
 context.skills[...].user_defined.acao_consulta
@@ -510,13 +536,32 @@ context.skills[...].user_defined.acao
 context.skills[...].user_defined.action
 ```
 
-3. Normalizar a acao:
+3. Quando o dialogo exportado em `SoulIA-dialog.json` nao envia `user_defined`, mapear o intent principal retornado pelo Watson:
+
+| Intent Watson | Consulta no Node-RED | Fonte no banco |
+|---|---|---|
+| `#missoes` | `consultar_missoes` | `missoes` + `missoes_usuario` |
+| `#recompensas` | `consultar_recompensas` | `recompensas` + `recompensas_usuario` + `usuarios` |
+| `#streak_foguinho` | `consultar_ofensiva` | `ofensivas_usuario` + `usuarios` |
+| `#personalizar_avatar` | `consultar_avatar` | `avatares` + `itens_avatar` + `inventario_usuario` |
+| `#dicas_sustentabilidade` | `consultar_dicas` | `acoes_sustentaveis` |
+
+As entidades do Watson tambem sao usadas como filtros seguros:
+
+| Entidade Watson | Uso |
+|---|---|
+| `@tipo_missao` | Filtra missao diaria, semanal ou sustentavel |
+| `@recompensa_tipo` | Filtra desconto, pontos ou item exclusivo |
+| `@item_avatar` | Filtra acessorio, roupa ou skin |
+| `@acao_sustentavel` | Filtra agua, energia, plantio ou reciclagem |
+
+4. Normalizar a acao:
 
 ```text
-"consultar notas" -> "consultar_notas"
+"consultar missoes" -> "consultar_missoes"
 ```
 
-4. Decidir o caminho:
+5. Decidir o caminho:
 
 - Se houve erro ou resposta vazia: envia fallback.
 - Se ha uma acao: prepara consulta SQLite.
@@ -528,31 +573,32 @@ O fluxo reconhece principalmente:
 
 | Acao | Comportamento |
 |---|---|
-| `notas` | Consulta notas do aluno |
-| `consultar_notas` | Consulta notas do aluno |
-| `faltas` | Consulta faltas do aluno |
-| `consultar_faltas` | Consulta faltas do aluno |
-| outra acao | Faz consulta generica por RM |
+| `consultar_missoes` | Consulta missoes disponiveis e progresso do usuario |
+| `consultar_recompensas` | Consulta recompensas disponiveis, saldo e itens ja resgatados |
+| `consultar_avatar` | Consulta avatar, moedas, itens disponiveis e inventario |
+| `consultar_dicas` | Consulta acoes sustentaveis e transforma em dicas |
+| `consultar_perfil` | Consulta perfil, XP, moedas e avatar do usuario |
+| `consultar_ofensiva` | Consulta ofensiva e progresso diario |
+| outra acao | Pode responder direto pelo Watson ou consultar uma visao especifica do modelo SoulAI |
 
 ### Consulta montada
 
-O fluxo pega o texto original do usuario, transforma para maiusculo e usa como RM:
-
-```js
-var userMsg = String(msg.originalText || '').trim().toUpperCase();
-```
-
-Depois monta:
+Com o novo modelo, as consultas devem usar as tabelas traduzidas do DER. Exemplos:
 
 ```sql
-SELECT * FROM AlunosFaltas WHERE RM_Aluno = '<RM>'
+SELECT titulo, descricao, recompensa_xp, recompensa_moedas
+FROM missoes
+WHERE ativa = 1;
 ```
 
-Exemplo esperado de uso:
-
-```text
-RM001
+```sql
+SELECT u.nome, u.nivel, u.xp, u.moedas, a.nome AS avatar, a.humor
+FROM usuarios u
+LEFT JOIN avatares a ON a.usuario_id = u.id
+WHERE u.id = 'usuario-demo-soulai';
 ```
+
+O usuario demonstrativo criado pelo schema e `usuario-demo-soulai`.
 
 ## 16. Consulta ao banco e formatacao
 
@@ -578,25 +624,28 @@ Tipo: `function`
 Responsabilidades:
 
 - Verifica se `msg.payload` contem linhas.
-- Usa a primeira linha encontrada.
-- Para consulta de notas, monta:
+- Formata os registros retornados do modelo SoulAI.
+- Para consulta de missoes, pode montar:
+
+```text
+Missoes disponiveis:
+- <titulo>: <descricao> (<recompensa_xp> XP, <recompensa_moedas> moedas)
+```
+
+- Para consulta de perfil, pode montar:
 
 ```text
 Ola <nome>!
-Suas notas:
-CP1: <cp_1> | CP2: <cp_2> | GS1: <gs_1> | Media: <media_final>
-```
-
-- Para consulta de faltas, monta:
-
-```text
-Ola <nome>, voce tem <faltas> faltas registradas. Seu RM e <rm>.
+Nivel: <nivel>
+XP: <xp>
+Moedas: <moedas>
+Avatar: <avatar> (<humor>)
 ```
 
 - Se nada for encontrado, usa o texto do Watson ou fallback:
 
 ```text
-Nao encontrei dados para esse RM no sistema. Verifique se digitou corretamente, por exemplo: RM001
+Nao encontrei dados para essa consulta no sistema SoulAI.
 ```
 
 ## 17. Saida por texto e audio
@@ -839,8 +888,9 @@ Usuario envia voz no Telegram
 - Conversao de audio com FFmpeg.
 - Transcricao de voz em portugues brasileiro.
 - Interpretacao de intencoes no Watson Assistant.
-- Consulta de notas por RM.
-- Consulta de faltas por RM.
+- Consulta de usuarios, XP, moedas e nivel.
+- Consulta de missoes, progresso e recompensas.
+- Consulta de acoes sustentaveis, itens de avatar, inventario e ofensivas.
 - Resposta textual.
 - Resposta em audio.
 - Banco SQLite persistente.
@@ -877,13 +927,7 @@ O projeto depende de credenciais sensiveis do Telegram e IBM Watson. Elas devem 
 
 ### SQL
 
-Atualmente a query e montada por concatenacao de string:
-
-```js
-msg.topic = "SELECT * FROM AlunosFaltas WHERE RM_Aluno = '" + userMsg + "'";
-```
-
-Para uma versao produtiva, o ideal e validar o formato do RM antes da consulta ou usar consulta parametrizada, reduzindo risco de SQL injection.
+Em versoes produtivas, consultas montadas dinamicamente devem validar entradas do usuario ou usar parametros. Isso reduz risco de SQL injection e evita consultas fora do modelo esperado.
 
 ### Arquivos temporarios
 
@@ -902,11 +946,11 @@ O site usa Watson Web Chat diretamente. O bot Telegram usa Node-RED + Watson. Sa
 5. Enviar uma mensagem de texto, por exemplo:
 
 ```text
-RM001
+Quais missoes eu tenho hoje?
 ```
 
-6. Verificar resposta com dados da Maria Silva.
-7. Enviar um audio perguntando por notas ou faltas.
+6. Verificar resposta com dados de missoes, perfil ou progresso do modelo SoulAI.
+7. Enviar um audio perguntando por missoes, recompensas, avatar ou ofensiva.
 8. Observar no Node-RED:
    - download do audio;
    - conversao com FFmpeg;
@@ -941,7 +985,7 @@ O Soul AI App mostra uma arquitetura completa de assistente virtual academico:
 - O **Watson Assistant** interpreta a intencao do usuario.
 - O **Watson Speech to Text** permite entrada por voz.
 - O **Watson Text to Speech** permite resposta falada.
-- O **SQLite** guarda dados academicos consultaveis.
+- O **SQLite** guarda dados de usuarios, gamificacao, missoes, recompensas, inventario, ofensivas e conversas.
 - O **Docker** facilita execucao e reproducibilidade.
 
 Essa combinacao entrega uma prova de conceito funcional de chatbot multimodal, com texto, voz, inteligencia artificial, consulta a banco de dados e interface institucional de apoio.

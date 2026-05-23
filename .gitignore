@@ -5,3 +5,4 @@ node_modules/
 node-red/flows_cred.json
 node-red/.flows.json.backup
 node-red/.config.*
+workspace/*.backup*.db

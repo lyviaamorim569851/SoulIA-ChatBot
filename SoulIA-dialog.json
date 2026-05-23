@@ -1,0 +1,549 @@
+{
+  "intents": [
+    {
+      "intent": "dicas_sustentabilidade",
+      "examples": [
+        {
+          "text": "Como economizar energia em casa?"
+        },
+        {
+          "text": "Como posso ajudar o meio ambiente?"
+        },
+        {
+          "text": "Como reduzir meu lixo?"
+        },
+        {
+          "text": "Me dá uma dica sustentável"
+        },
+        {
+          "text": "Me ensina a economizar água"
+        },
+        {
+          "text": "Me motiva a cuidar do meio ambiente"
+        },
+        {
+          "text": "O que é ação sustentável no app?"
+        },
+        {
+          "text": "O que eu posso fazer hoje pelo planeta?"
+        },
+        {
+          "text": "Quero praticar ações ecológicas"
+        },
+        {
+          "text": "Quero ser mais sustentável"
+        },
+        {
+          "text": "Tem algum desafio ambiental?"
+        },
+        {
+          "text": "Tem dicas de reciclagem?"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "intent": "missoes",
+      "examples": [
+        {
+          "text": "Como eu ganho pontos?"
+        },
+        {
+          "text": "Me fala sobre as missões"
+        },
+        {
+          "text": "Me mostra as missões"
+        },
+        {
+          "text": "O que eu preciso fazer para ganhar pontos?"
+        },
+        {
+          "text": "Quais desafios eu posso completar?"
+        },
+        {
+          "text": "Quais são as missões de hoje?"
+        },
+        {
+          "text": "Quais são os desafios disponíveis?"
+        },
+        {
+          "text": "Quero completar uma missão"
+        },
+        {
+          "text": "Quero ver as missões"
+        },
+        {
+          "text": "Tem alguma missão disponível?"
+        },
+        {
+          "text": "Tem algum desafio sustentável hoje?"
+        },
+        {
+          "text": "Tem missão nova?"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "intent": "personalizar_avatar",
+      "examples": [
+        {
+          "text": "Como desbloquear itens para o avatar?"
+        },
+        {
+          "text": "Como eu personalizo meu avatar?"
+        },
+        {
+          "text": "Como funciona a customização?"
+        },
+        {
+          "text": "Como mudo a aparência do meu avatar?"
+        },
+        {
+          "text": "Como uso pontos para personalizar?"
+        },
+        {
+          "text": "O que posso mudar no meu avatar?"
+        },
+        {
+          "text": "Posso mudar o visual do SoulAI?"
+        },
+        {
+          "text": "Quero comprar acessórios para meu personagem"
+        },
+        {
+          "text": "Quero deixar meu avatar diferente"
+        },
+        {
+          "text": "Quero trocar a roupa do meu personagem"
+        },
+        {
+          "text": "Tem itens exclusivos para desbloquear?"
+        },
+        {
+          "text": "Tem roupas novas disponíveis?"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "intent": "recompensas",
+      "examples": [
+        {
+          "text": "Como eu uso meus pontos?"
+        },
+        {
+          "text": "Como funciona a moeda do app?"
+        },
+        {
+          "text": "Como funciona o sistema de recompensas?"
+        },
+        {
+          "text": "O que eu posso comprar com os pontos?"
+        },
+        {
+          "text": "Para que servem os pontos?"
+        },
+        {
+          "text": "Posso trocar pontos por algo?"
+        },
+        {
+          "text": "Posso usar pontos para pagar conta?"
+        },
+        {
+          "text": "Quantos pontos eu tenho?"
+        },
+        {
+          "text": "Quanto vale cada missão em pontos?"
+        },
+        {
+          "text": "Quero resgatar uma recompensa"
+        },
+        {
+          "text": "Quero ver minhas recompensas"
+        },
+        {
+          "text": "Tenho pontos suficientes para resgatar algo?"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "intent": "streak_foguinho",
+      "examples": [
+        {
+          "text": "Como eu acendo o foguinho?"
+        },
+        {
+          "text": "Como eu mantenho minha sequência?"
+        },
+        {
+          "text": "Como funciona a ofensiva de acesso?"
+        },
+        {
+          "text": "Como funciona o foguinho?"
+        },
+        {
+          "text": "O foguinho resetou, o que aconteceu?"
+        },
+        {
+          "text": "O que aumenta o fogo?"
+        },
+        {
+          "text": "O que é o streak?"
+        },
+        {
+          "text": "Perdi minha sequência de acesso"
+        },
+        {
+          "text": "Por que meu fogo apagou?"
+        },
+        {
+          "text": "Qual é minha sequência atual?"
+        },
+        {
+          "text": "Quantos dias seguidos eu entrei?"
+        },
+        {
+          "text": "Quero saber mais sobre a ofensiva diária"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "entity": "acao_sustentavel",
+      "values": [
+        {
+          "type": "synonyms",
+          "value": "economizar_agua",
+          "synonyms": [
+            "poupar água",
+            "reduzir água"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "economizar_energia",
+          "synonyms": [
+            "apagar luz",
+            "reduzir energia"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "plantar",
+          "synonyms": [
+            "cultivar",
+            "plantar árvore"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "reciclar",
+          "synonyms": [
+            "reciclagem",
+            "separar lixo"
+          ]
+        }
+      ],
+      "fuzzy_match": true
+    },
+    {
+      "entity": "item_avatar",
+      "values": [
+        {
+          "type": "synonyms",
+          "value": "acessorio",
+          "synonyms": [
+            "chapéu",
+            " item",
+            " mochila",
+            "óculos"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "roupa",
+          "synonyms": [
+            "blusa",
+            "camiseta",
+            "look",
+            " vestimenta"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "skin",
+          "synonyms": [
+            "aparência",
+            "estilo",
+            "visual"
+          ]
+        }
+      ],
+      "fuzzy_match": true
+    },
+    {
+      "entity": "recompensa_tipo",
+      "values": [
+        {
+          "type": "synonyms",
+          "value": "desconto",
+          "synonyms": [
+            "benefício",
+            "desconto na conta"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "item_exclusivo",
+          "synonyms": [
+            "item especial",
+            "recompensa especial"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "pontos",
+          "synonyms": [
+            "coins",
+            "créditos",
+            "moedas"
+          ]
+        }
+      ],
+      "fuzzy_match": true
+    },
+    {
+      "entity": "streak_status",
+      "values": [
+        {
+          "type": "synonyms",
+          "value": "ativo",
+          "synonyms": [
+            "fogo aceso",
+            "sequência ativa",
+            "sequência mantida"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "perdido",
+          "synonyms": [
+            "fogo apagou",
+            "perdi sequência",
+            "resetou"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "progresso",
+          "synonyms": [
+            "minha sequência",
+            "quantos dias"
+          ]
+        }
+      ],
+      "fuzzy_match": true
+    },
+    {
+      "entity": "tipo_missao",
+      "values": [
+        {
+          "type": "synonyms",
+          "value": "diária",
+          "synonyms": [
+            "desafio diário",
+            "missão diária",
+            "tarefa do dia"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "semanal",
+          "synonyms": [
+            "desafio da semana",
+            "missão semanal"
+          ]
+        },
+        {
+          "type": "synonyms",
+          "value": "sustentável",
+          "synonyms": [
+            "desafio verde",
+            "missão ecológica",
+            "tarefa ambiental"
+          ]
+        }
+      ],
+      "fuzzy_match": true
+    }
+  ],
+  "metadata": {
+    "api_version": {
+      "major_version": "v2",
+      "minor_version": "2018-11-08"
+    }
+  },
+  "dialog_nodes": [
+    {
+      "type": "standard",
+      "title": "Bem-vindo",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Olá. Como posso te ajudar?"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "welcome",
+      "dialog_node": "Bem-vindo"
+    },
+    {
+      "type": "standard",
+      "title": "Em outros casos",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Eu não entendi. Você pode tentar reformular a frase."
+              },
+              {
+                "text": "Você pode reformular sua afirmação? Eu não estou entendendo."
+              },
+              {
+                "text": "Eu não entendi o sentido."
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "anything_else",
+      "dialog_node": "Em outros casos",
+      "previous_sibling": "node_10_1779382834813",
+      "disambiguation_opt_out": true
+    },
+    {
+      "type": "standard",
+      "title": "Missões",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Olá!  Hoje tem missões esperando por você! Você pode curtir uma publicação (+10pts), comentar em uma postagem (+15pts) ou registrar uma ação sustentável (+50pts). Qual você quer tentar?"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "#missoes",
+      "dialog_node": "node_10_1779382834813",
+      "previous_sibling": "node_1_1779382895024"
+    },
+    {
+      "type": "standard",
+      "title": "Recompensas",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Seus pontos podem ser usados para personalizar seu avatar ou até obter desconto na conta de luz!  Para ver seu saldo atual, vá em Perfil > Meus Pontos. Quer saber mais sobre alguma recompensa específica?"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "#recompensas",
+      "dialog_node": "node_1_1779382895024",
+      "previous_sibling": "node_8_1779382935958"
+    },
+    {
+      "type": "standard",
+      "title": "Streak/Foguinho ",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Oi, $nome_usuario! O foguinho funciona assim: cada ação que você faz no app enche uma parte do fogo. Ações simples (curtir, comentar) enchem pouco. Ações maiores (publicar, missão sustentável) enchem muito mais! Quando o fogo completar, você ganha uma recompensa especial! "
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "context": {
+        "nome_usuario": "Explorador"
+      },
+      "conditions": "#streak_foguinho",
+      "dialog_node": "node_8_1779382935958",
+      "previous_sibling": "node_8_1779383016498"
+    },
+    {
+      "type": "standard",
+      "title": "Personalizar Avatar",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Seu avatar pode ficar incrível! Use seus pontos para desbloquear roupas, acessórios e skins exclusivas. Vá em Perfil > Meu Avatar para ver as opções disponíveis. Quanto mais você interage, mais itens você desbloqueia!"
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "#personalizar_avatar",
+      "dialog_node": "node_8_1779383016498",
+      "previous_sibling": "node_8_1779383064390"
+    },
+    {
+      "type": "standard",
+      "title": "Dicas Sustentáveis",
+      "output": {
+        "generic": [
+          {
+            "values": [
+              {
+                "text": "Aqui vai uma dica sustentável para hoje!  Tente fechar a torneira enquanto escova os dentes — isso economiza até 12 litros de água! Pequenas ações fazem grande diferença. Registre essa ação no app e ganhe pontos! "
+              }
+            ],
+            "response_type": "text",
+            "selection_policy": "sequential"
+          }
+        ]
+      },
+      "conditions": "#dicas_sustentabilidade",
+      "dialog_node": "node_8_1779383064390",
+      "previous_sibling": "Bem-vindo"
+    }
+  ],
+  "counterexamples": [
+    {
+      "text": "Gostaria de saber sobre minha ofenciva "
+    }
+  ],
+  "learning_opt_out": false,
+  "language": "pt-br",
+  "description": "created for assistant 8c9315e6-b5d5-4cae-b70c-90adbfa2f689",
+  "name": "SoulIA-dialog"
+}

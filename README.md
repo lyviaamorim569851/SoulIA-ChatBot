@@ -5,7 +5,7 @@ Projeto academico com duas frentes:
 - **SoulIA**, um assistente conversacional em Node-RED integrado a Telegram, IBM Watson e SQLite.
 - **SoulAI/SoulUp Website**, um site institucional em HTML, CSS e JavaScript para apresentar a proposta do avatar inteligente.
 
-A documentacao tecnica completa esta em [DOCUMENTACAO.md](/Users/rodrigopaixao/Projects/Lyvia/SoulAiApp/DOCUMENTACAO.md). Ela explica stack, funcionalidades, arquitetura, banco de dados e o fluxo Node-RED em detalhes.
+A documentacao tecnica completa esta em [docs/DOCUMENTACAO.md](/Users/rodrigopaixao/Projects/Lyvia/SoulAiApp/docs/DOCUMENTACAO.md). Ela explica stack, funcionalidades, arquitetura, banco de dados e o fluxo Node-RED em detalhes.
 
 ## Stack
 
@@ -165,34 +165,54 @@ Telegram
 -> texto vai direto para Watson Assistant
 -> audio e baixado, convertido com FFmpeg e transcrito com Watson STT
 -> Watson Assistant interpreta a intencao
--> se necessario, consulta SQLite por RM
+-> Node-RED mapeia a intent para uma consulta SQLite
 -> envia resposta em texto pelo Telegram
 -> gera audio com Watson TTS
 -> envia resposta em voz pelo Telegram
 ```
 
-Veja a explicacao completa em [DOCUMENTACAO.md](/Users/rodrigopaixao/Projects/Lyvia/SoulAiApp/DOCUMENTACAO.md).
+Mapeamento principal do `SoulIA-dialog.json`:
+
+| Intent Watson | Consulta no banco |
+|---|---|
+| `#missoes` | Missoes disponiveis e progresso do usuario |
+| `#recompensas` | Recompensas, saldo e resgates |
+| `#streak_foguinho` | Ofensiva/foguinho e progresso diario |
+| `#personalizar_avatar` | Avatar, itens disponiveis e inventario |
+| `#dicas_sustentabilidade` | Acoes sustentaveis e dicas |
+
+Veja a explicacao completa em [DOCUMENTACAO.md](/Users/rodrigopaixao/Projects/Lyvia/SoulAiApp/docs/DOCUMENTACAO.md).
 
 ## Banco de dados
 
-Tabela inicial:
+O banco foi atualizado a partir do DER em `docs/ER-banco.png`, com nomes traduzidos para portugues. O schema fica em `node-red/schema.sql` e o arquivo SQLite local fica em `workspace/database.db`.
 
-```sql
-AlunosFaltas (
-  RM_Aluno TEXT PRIMARY KEY,
-  NM_Aluno TEXT NOT NULL,
-  NR_Faltas INTEGER DEFAULT 0,
-  cp_1 REAL,
-  cp_2 REAL,
-  gs_1 REAL,
-  media_final REAL
-)
-```
-
-O schema inclui um aluno de exemplo:
+Tabelas principais:
 
 ```text
-RM001 - Maria Silva
+usuarios
+avatares
+acoes_sustentaveis
+acoes_usuario
+missoes
+missoes_usuario
+ofensivas_usuario
+recompensas
+recompensas_usuario
+itens_avatar
+inventario_usuario
+conversas
+mensagens_conversa
+```
+
+O schema inclui dados demonstrativos para:
+
+```text
+usuario-demo-soulai
+avatar-demo-soulai
+missoes sustentaveis iniciais
+itens de avatar iniciais
+conversa demonstrativa
 ```
 
 ## Credenciais e seguranca
