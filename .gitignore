@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+.DS_Store
+node-red/flows_cred.json
+node-red/.flows.json.backup
+node-red/.config.*

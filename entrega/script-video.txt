@@ -1,0 +1,115 @@
+Roteiro — Apresentação do Projeto SoulIA (Faculdade)
+
+Duração: 2 a 3 minutos
+Objetivo: apresentar o funcionamento técnico do projeto de forma clara para avaliação acadêmica.
+Tom: explicativo, profissional e acadêmico.
+
+ABERTURA (0:00 — 0:20)
+Visual
+Tela inicial com nome do projeto
+Mostrar rapidamente o fluxo do Node-RED
+Logos do Telegram e IBM Watson
+Narração
+
+“Olá professor. Neste vídeo vamos apresentar o SoulIA, um assistente virtual desenvolvido utilizando Node-RED, Telegram, IBM Watson e banco de dados SQLite.”
+
+“O objetivo do projeto é permitir interações inteligentes por texto e voz através do Telegram.”
+
+VISÃO GERAL DO SISTEMA (0:20 — 0:45)
+Visual
+
+Mostrar o fluxo completo no Node-RED.
+
+Narração
+
+“O sistema funciona através de um fluxo automatizado no Node-RED.”
+
+“Quando o usuário envia uma mensagem no Telegram, o fluxo identifica automaticamente se o conteúdo é texto ou áudio.”
+
+“A partir disso, cada tipo de mensagem segue um processamento específico.”
+
+FLUXO DE TEXTO (0:45 — 1:15)
+Visual
+
+Zoom nos nodes:
+
+Telegram Receiver
+Entrada Texto
+Watson Assistant
+Narração
+
+“No fluxo textual, a mensagem é enviada diretamente para o IBM Watson Assistant.”
+
+“O Watson interpreta a intenção da mensagem e decide qual ação deve ser executada.”
+
+“Dependendo da solicitação, o sistema pode responder diretamente ou consultar informações no banco de dados SQLite.”
+
+Visual
+
+Mostrar:
+
+SQLite
+Formata Resposta
+
+“Neste exemplo, o sistema consulta dados acadêmicos como faltas e notas do aluno.”
+
+FLUXO DE ÁUDIO (1:15 — 1:55)
+Visual
+
+Mostrar pipeline de áudio.
+
+Narração
+
+“O sistema também suporta mensagens de voz.”
+
+“Quando um áudio é recebido pelo Telegram, ele é baixado automaticamente.”
+
+“Depois disso, o arquivo é convertido para WAV utilizando FFmpeg.”
+
+Visual
+
+Mostrar:
+
+Conversão FFmpeg
+Speech-to-Text
+
+“O áudio convertido é enviado para o serviço Speech-to-Text da IBM, que realiza a transcrição da fala para texto.”
+
+“Após a transcrição, o conteúdo segue o mesmo fluxo de inteligência artificial utilizado nas mensagens de texto.”
+
+RESPOSTA DO SISTEMA (1:55 — 2:20)
+Visual
+
+Mostrar:
+
+Text-to-Speech
+Telegram Sender
+Narração
+
+“Depois de processar a solicitação, o sistema envia a resposta ao usuário.”
+
+“A resposta pode ser enviada tanto em texto quanto em áudio, utilizando o serviço Text-to-Speech do IBM Watson.”
+
+TRATAMENTO DE ERROS E ORGANIZAÇÃO (2:20 — 2:40)
+Visual
+
+Mostrar:
+
+Catch Errors
+Debug Nodes
+Narração
+
+“O fluxo também possui tratamento de erros e nodes de debug para facilitar testes, manutenção e monitoramento durante o desenvolvimento.”
+
+ENCERRAMENTO (2:40 — 3:00)
+Visual
+
+Mostrar fluxo completo funcionando.
+
+Narração
+
+“Com este projeto, conseguimos integrar inteligência artificial, processamento de voz, automação de fluxos e banco de dados em uma única solução.”
+
+“O SoulIA demonstra como diferentes tecnologias podem trabalhar juntas para criar uma experiência conversacional inteligente.”
+
+“Obrigado.”

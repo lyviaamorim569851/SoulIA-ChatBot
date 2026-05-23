@@ -1,0 +1,905 @@
+[
+    {
+        "id": "tab-soulia",
+        "type": "tab",
+        "label": "SoulIA - Telegram + Watson + BD + STT/TTS",
+        "disabled": false,
+        "info": "Fluxo completo: Telegram → Switch (text/voice) → STT (se voz) → Watson Assistant V2 → SQLite (se necessário) → TTS → Telegram"
+    },
+    {
+        "id": "31ad23b9650350d0",
+        "type": "telegram bot",
+        "botname": "SoulIA",
+        "usernames": "",
+        "chatids": "",
+        "baseapiurl": "",
+        "testenvironment": false,
+        "updatemode": "polling",
+        "addressfamily": "4",
+        "pollinterval": 300,
+        "usesocks": false,
+        "sockshost": "",
+        "socksprotocol": "socks5",
+        "socksport": 6667,
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbothost": "0.0.0.0",
+        "localbotport": 8443,
+        "publicbotport": 8443,
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "82e99d372c81a9bb",
+        "type": "sqlitedb",
+        "db": "/workspace/database.db",
+        "mode": "RWC"
+    },
+    {
+        "id": "b5d13b7b6c6ef517",
+        "type": "global-config",
+        "env": []
+    },
+    {
+        "id": "node-telegram-in",
+        "type": "telegram receiver",
+        "z": "tab-soulia",
+        "name": "Receber Telegram",
+        "bot": "31ad23b9650350d0",
+        "saveDataDir": "",
+        "filterCommands": false,
+        "hasinput": true,
+        "inputs": 1,
+        "handleallupdates": false,
+        "handleprocessupdates": false,
+        "x": 350,
+        "y": 120,
+        "wires": [
+            [
+                "node-switch-tipo",
+                "node-debug-telegram-in"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "node-switch-tipo",
+        "type": "switch",
+        "z": "tab-soulia",
+        "name": "Tipo de mensagem",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "message",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "voice",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 350,
+        "y": 200,
+        "wires": [
+            [
+                "node-entrada-texto"
+            ],
+            [
+                "node-entrada-audio"
+            ]
+        ]
+    },
+    {
+        "id": "node-entrada-texto",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Entrada Texto",
+        "func": "msg.chatId = msg.payload.chatId;\nmsg.originalText = String(msg.payload.content || '').trim();\nmsg.payload = msg.originalText || '/start';\n\nconst startedKey = 'started:' + (msg.chatId || 'unknown');\nconst isFirstInteraction = flow.get(startedKey) !== true;\nif (!isFirstInteraction) {\n    return [msg, null];\n}\n\nconst ack = {\n    payload: {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Recebi sua mensagem, estou consultando...'\n    }\n};\n\nreturn [msg, ack];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 140,
+        "wires": [
+            [
+                "node-prepara-watson"
+            ],
+            [
+                "node-telegram-out-texto"
+            ]
+        ]
+    },
+    {
+        "id": "node-entrada-audio",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Entrada Audio",
+        "func": "// Salva metadados do audio e responde imediatamente ao usuario.\nmsg.chatId = msg.payload.chatId;\nmsg.inputType = 'audio';\n\nconst rawId = msg.payload.messageId || msg.payload.message_id || msg._msgid || Date.now();\nconst safeChatId = String(msg.chatId || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');\nconst safeMessageId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst base = '/data/tmp/soulia_' + safeChatId + '_' + safeMessageId;\n\nmsg.audioInputPath = base + '.oga';\nmsg.audioOutputPath = base + '.wav';\nmsg.filename = msg.audioInputPath;\nmsg.url = msg.payload.weblink;\n\nif (!msg.url) {\n    const erro = {\n        payload: {\n            chatId: msg.chatId,\n            type: 'message',\n            content: 'Recebi seu audio, mas nao consegui obter o arquivo do Telegram. Pode enviar novamente ou digitar sua mensagem?'\n        }\n    };\n    return [null, erro];\n}\n\nconst ack = {\n    payload: {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Recebi seu audio, estou ouvindo...'\n    }\n};\n\nreturn [msg, ack];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 260,
+        "wires": [
+            [
+                "node-baixa-audio-telegram",
+                "637a065493eb5554"
+            ],
+            [
+                "node-telegram-out-texto"
+            ]
+        ]
+    },
+    {
+        "id": "node-stt",
+        "type": "watson-speech-to-text",
+        "z": "tab-soulia",
+        "name": "Speech to Text",
+        "alternatives": "",
+        "speakerlabels": false,
+        "smartformatting": false,
+        "lang": "pt-BR",
+        "langhidden": "pt-BR",
+        "langcustom": "NoCustomisationSetting",
+        "langcustomhidden": "",
+        "custom-weight": "",
+        "band": "BroadbandModel",
+        "bandhidden": "",
+        "keywords": "",
+        "keywords-threshold": "",
+        "word-confidence": false,
+        "apikey": "bNdlqtHt7HH5dHh1CfBt-YD5_oxpRAabXm0EvwOAtcMt",
+        "payload-response": false,
+        "streaming-mode": false,
+        "streaming-mute": false,
+        "auto-connect": false,
+        "discard-listening": false,
+        "disable-precheck": false,
+        "service-endpoint": "https://api.au-syd.speech-to-text.watson.cloud.ibm.com/instances/66199f31-80f9-4b10-9db9-1408e7605eeb",
+        "x": 1960,
+        "y": 260,
+        "wires": [
+            [
+                "node-apos-stt",
+                "c6a6d819624bb6c8"
+            ]
+        ]
+    },
+    {
+        "id": "node-apos-stt",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Extrai texto do STT",
+        "func": "// Watson STT (payload-response: false) keeps WAV bytes in msg.payload;\n// transcript is on msg.transcription and msg.fullresult.\nvar texto = '';\n\nif (typeof msg.transcription === 'string' && msg.transcription.trim()) {\n    texto = msg.transcription.trim();\n} else if (msg.fullresult && msg.fullresult.results && msg.fullresult.results.length) {\n    var alts = msg.fullresult.results[0].alternatives || [];\n    if (alts.length) texto = String(alts[0].transcript || '').trim();\n} else if (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && msg.payload.results) {\n    var results = msg.payload.results;\n    if (results.length && results[0].alternatives && results[0].alternatives.length) {\n        texto = String(results[0].alternatives[0].transcript || '').trim();\n    }\n} else if (typeof msg.payload === 'string') {\n    texto = msg.payload.trim();\n}\n\nif (!texto) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui entender o audio. Pode mandar de novo ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.originalText = texto;\nmsg.payload = texto;\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2180,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-watson"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-watson",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Watson",
+        "func": "// Garante que texto e audio iniciem a conversa do mesmo jeito.\nconst texto = String(msg.payload || '').trim();\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || 'unknown';\nconst startedKey = 'started:' + chatId;\n\nmsg.isFirstInteraction = flow.get(startedKey) !== true;\nif (msg.isFirstInteraction) {\n    flow.set(startedKey, true);\n}\n\nmsg.payload = texto || '/start';\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 140,
+        "wires": [
+            [
+                "node-watson-v2",
+                "node-debug-watson-req"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-v2",
+        "type": "watson-assistant-v2",
+        "z": "tab-soulia",
+        "name": "Watson SoulIA",
+        "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
+        "assistant_id": "03763945-119e-40d6-bc64-24ba225f0090",
+        "debug": false,
+        "restart": false,
+        "return_context": true,
+        "alternate_intents": true,
+        "multisession": true,
+        "timeout": "",
+        "optout-learning": false,
+        "persist-session-id": false,
+        "x": 1040,
+        "y": 140,
+        "wires": [
+            [
+                "node-interpreta-resposta",
+                "node-debug-watson-raw"
+            ]
+        ]
+    },
+    {
+        "id": "node-interpreta-resposta",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Interpreta Resposta Watson",
+        "func": "const watson = msg.payload || {};\nconst chatId = msg.chatId;\n\n// ---- helpers ----\nfunction getTextoWatson() {\n    const generic = (watson.output && watson.output.generic) ? watson.output.generic : [];\n    return generic\n        .filter(function(i) { return i.response_type === 'text' && i.text; })\n        .map(function(i) { return i.text.trim(); })\n        .join('\\n\\n') || '';\n}\n\nfunction getAcao() {\n    const skills = (watson.context && watson.context.skills) ? watson.context.skills : {};\n    for (var key in skills) {\n        const ud = (skills[key] && skills[key].user_defined) ? skills[key].user_defined : {};\n        const raw = ud.acao_consulta || ud.acao || ud.action || '';\n        if (raw) return String(raw).toLowerCase().replace(/\\s+/g, '_');\n    }\n    return '';\n}\n\nfunction mensagemNaoEntendeu() {\n    return 'Desculpe, nao entendi. Pode repetir de outra forma?';\n}\n\n// ---- logica principal ----\n// Erro do watson\nif (msg.error) {\n    const txt = mensagemNaoEntendeu();\n    msg.ttsText = txt;\n    msg.payload = { chatId: chatId, type: 'message', content: txt };\n    return [null, msg];\n}\n\nconst textoWatson = getTextoWatson();\nconst acao = getAcao();\n\n// Se nao tem texto e nao tem acao\nif (!textoWatson && !acao) {\n    const txt = mensagemNaoEntendeu();\n    msg.ttsText = txt;\n    msg.payload = { chatId: chatId, type: 'message', content: txt };\n    return [null, msg];\n}\n\n// Se tem acao para consultar banco de dados\nif (acao) {\n    msg.queryType = acao;\n    msg.watsonText = textoWatson;\n    // Pega o identificador da mensagem original (RM ou CPF)\n    var userMsg = String(msg.originalText || '').trim().toUpperCase();\n    // Monta query generica - adapte conforme sua tabela\n    if (acao === 'notas' || acao === 'consultar_notas') {\n        msg.topic = \"SELECT * FROM AlunosFaltas WHERE RM_Aluno = '\" + userMsg + \"'\";\n    } else if (acao === 'faltas' || acao === 'consultar_faltas') {\n        msg.topic = \"SELECT * FROM AlunosFaltas WHERE RM_Aluno = '\" + userMsg + \"'\";\n    } else {\n        msg.topic = \"SELECT * FROM AlunosFaltas WHERE RM_Aluno = '\" + userMsg + \"'\";\n    }\n    return [msg, null];\n}\n\n// Se e so texto, responde direto\nmsg.ttsText = textoWatson;\nmsg.payload = { chatId: chatId, type: 'message', content: textoWatson };\nreturn [null, msg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1300,
+        "y": 140,
+        "wires": [
+            [
+                "node-sqlite"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-sqlite",
+        "type": "sqlite",
+        "z": "tab-soulia",
+        "mydb": "82e99d372c81a9bb",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Consultar BD",
+        "x": 1530,
+        "y": 80,
+        "wires": [
+            [
+                "node-formata-bd",
+                "node-debug-sqlite-raw"
+            ]
+        ]
+    },
+    {
+        "id": "node-formata-bd",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Formata Resposta BD",
+        "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst chatId = msg.chatId;\nvar texto;\n\nif (rows.length > 0) {\n    const aluno = rows[0];\n    // Adapte os nomes das colunas conforme seu banco de dados\n    const nome   = aluno.NM_Aluno  || aluno.nome   || aluno.aluno_nome || 'Aluno';\n    const rm     = aluno.RM_Aluno  || aluno.rm     || '';\n    const faltas = aluno.NR_Faltas !== undefined ? aluno.NR_Faltas : (aluno.faltas !== undefined ? aluno.faltas : '?');\n    const tipo   = msg.queryType || 'faltas';\n\n    if (tipo === 'notas' || tipo === 'consultar_notas') {\n        const cp1 = aluno.cp_1 !== undefined ? aluno.cp_1 : '?';\n        const cp2 = aluno.cp_2 !== undefined ? aluno.cp_2 : '?';\n        const gs1 = aluno.gs_1 !== undefined ? aluno.gs_1 : '?';\n        const med = aluno.media_final !== undefined ? aluno.media_final : '?';\n        texto = 'Ola ' + nome + '!\\nSuas notas:\\nCP1: ' + cp1 + ' | CP2: ' + cp2 + ' | GS1: ' + gs1 + ' | Media: ' + med;\n    } else {\n        texto = 'Ola ' + nome + ', voce tem ' + faltas + ' faltas registradas.';\n        if (rm) texto += ' Seu RM e ' + rm + '.';\n    }\n} else {\n    texto = msg.watsonText || 'Nao encontrei dados para esse RM no sistema. Verifique se digitou corretamente, por exemplo: RM001';\n}\n\nmsg.ttsText = texto;\nmsg.payload = { chatId: chatId, type: 'message', content: texto };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1760,
+        "y": 80,
+        "wires": [
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-tts",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara TTS",
+        "func": "// Envia texto imediatamente e deixa o TTS rodar em paralelo.\nvar texto = msg.ttsText;\nif (!texto) {\n    if (typeof msg.payload === 'string') {\n        texto = msg.payload;\n    } else if (msg.payload && msg.payload.content) {\n        texto = msg.payload.content;\n    }\n}\ntexto = String(texto || 'Mensagem recebida.');\n\nconst payloadTexto = (msg.payload && typeof msg.payload === 'object' && msg.payload.chatId)\n    ? msg.payload\n    : { chatId: msg.chatId, type: 'message', content: texto };\n\nconst msgTexto = Object.assign({}, msg, { payload: payloadTexto });\nconst msgTts = Object.assign({}, msg, {\n    payload: texto,\n    payloadParaTelegram: payloadTexto\n});\n\nreturn [msgTexto, msgTts];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1990,
+        "y": 140,
+        "wires": [
+            [
+                "node-telegram-out-texto",
+                "node-debug-out-texto"
+            ],
+            [
+                "node-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-tts",
+        "type": "watson-text-to-speech",
+        "z": "tab-soulia",
+        "name": "Text to Speech",
+        "lang": "pt-BR",
+        "langhidden": "pt-BR",
+        "langcustom": "NoCustomisationSetting",
+        "langcustomhidden": "",
+        "voice": "pt-BR_IsabelaV3Voice",
+        "voicehidden": "pt-BR_IsabelaV3Voice",
+        "format": "audio/ogg;codecs=opus",
+        "password": "",
+        "apikey": "tqgmMmzh-mbPBgbe84zQ7BiO_TZAsljLJiPSEyv06NLt",
+        "payload-response": false,
+        "service-endpoint": "https://api.au-syd.text-to-speech.watson.cloud.ibm.com/instances/6957792a-bd33-4b95-b5ec-637201ffa776",
+        "x": 2200,
+        "y": 140,
+        "wires": [
+            [
+                "8d4ba568abbecf2f",
+                "f24725617eb32c15"
+            ]
+        ]
+    },
+    {
+        "id": "node-monta-saida-telegram",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Monta Saida Telegram",
+        "func": "const chatId = msg.chatId; // buffer ogg gerado pelo TTS\nconst payloadTexto = msg.payloadParaTelegram; // objeto {chatId, type, content}\n\n// Mensagem de texto para a saida 1\nconst msgTexto = {\n    chatId: chatId,\n    type: 'message',\n    content: (payloadTexto && payloadTexto.content) ? payloadTexto.content : String(payloadTexto || '')\n};\n\nreturn Object.assign({}, msg, { payload: msgTexto });",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2440,
+        "y": 100,
+        "wires": [
+            [
+                "node-telegram-out-texto",
+                "node-debug-out-texto"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "node-telegram-out-texto",
+        "type": "telegram sender",
+        "z": "tab-soulia",
+        "name": "Enviar Texto Telegram",
+        "bot": "31ad23b9650350d0",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 2720,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "node-telegram-out-audio",
+        "type": "telegram sender",
+        "z": "tab-soulia",
+        "name": "Enviar Audio Telegram",
+        "bot": "31ad23b9650350d0",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 2760,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "node-catch-erros",
+        "type": "catch",
+        "z": "tab-soulia",
+        "name": "Capturar Erros",
+        "scope": null,
+        "uncaught": false,
+        "x": 180,
+        "y": 440,
+        "wires": [
+            [
+                "node-erro-amigavel",
+                "600ba62635a1805d"
+            ]
+        ]
+    },
+    {
+        "id": "node-erro-amigavel",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Mensagem de Erro Amigavel",
+        "func": "const chatId = msg.chatId || (msg.payload && msg.payload.chatId);\nif (!chatId) {\n    node.warn('Erro sem chatId');\n    return null;\n}\nconst txt = 'Ops, algo deu errado por aqui. Pode tentar de novo em instantes!';\nmsg.ttsText = txt;\nmsg.payload = {\n    chatId: chatId,\n    type: 'message',\n    content: txt\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 440,
+        "wires": [
+            [
+                "node-telegram-out-texto"
+            ]
+        ]
+    },
+    {
+        "id": "node-debug-telegram-in",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG entrada Telegram",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 350,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "node-debug-watson-req",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG request Watson",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 830,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "node-debug-watson-raw",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG retorno Watson bruto",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1270,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "node-debug-sqlite-raw",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG retorno SQLite",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1690,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "node-debug-out-texto",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG saida texto",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2710,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "node-debug-out-audio",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG saida audio",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2720,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "node-comment-overview",
+        "type": "comment",
+        "z": "tab-soulia",
+        "name": "SOULIA - Telegram + Watson V2 + SQLite + STT/TTS | Voz: Telegram OGA -> FFmpeg WAV 16k mono -> Watson STT",
+        "info": "",
+        "x": 520,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "600ba62635a1805d",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 36",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 390,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "8d4ba568abbecf2f",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 37",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2430,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "f24725617eb32c15",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Monta Saida Audio Telegram",
+        "func": "var chat_id = msg.chatId;\nvar audio_buffer = msg.speech;\n\nmsg.payload = {\n  chatId: chat_id,\n  type: 'voice',\n  content: audio_buffer\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2440,
+        "y": 200,
+        "wires": [
+            [
+                "node-telegram-out-audio",
+                "node-debug-out-audio"
+            ]
+        ]
+    },
+    {
+        "id": "637a065493eb5554",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 20",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 710,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "c6a6d819624bb6c8",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 21",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 950,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "node-baixa-audio-telegram",
+        "type": "http request",
+        "z": "tab-soulia",
+        "name": "Baixar Audio Telegram",
+        "method": "GET",
+        "ret": "bin",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 800,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-conversao-wav",
+                "debug-audio-binario"
+            ]
+        ]
+    },
+    {
+        "id": "node-salva-oga",
+        "type": "file",
+        "z": "tab-soulia",
+        "name": "Salvar OGA temporario",
+        "filename": "filename",
+        "filenameType": "msg",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 1030,
+        "y": 260,
+        "wires": [
+            [
+                "node-converte-wav"
+            ]
+        ]
+    },
+    {
+        "id": "node-converte-wav",
+        "type": "exec",
+        "z": "tab-soulia",
+        "command": "ffmpeg",
+        "addpay": "ffmpegArgs",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Converter OGA para WAV",
+        "x": 1270,
+        "y": 260,
+        "wires": [
+            [
+                "node-valida-conversao-wav"
+            ],
+            [
+                "debug-ffmpeg-stderr"
+            ],
+            [
+                "debug-ffmpeg-code"
+            ]
+        ]
+    },
+    {
+        "id": "node-le-wav",
+        "type": "file in",
+        "z": "tab-soulia",
+        "name": "Ler WAV convertido",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 1500,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-audio-watson"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-audio-watson",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Audio Watson WAV",
+        "func": "// O Watson STT recebe o WAV 16 kHz mono gerado pelo FFmpeg.\nif (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui ler o audio convertido. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.headers = {\n    \"Content-Type\": \"audio/wav\"\n};\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1730,
+        "y": 260,
+        "wires": [
+            [
+                "node-stt"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "debug-audio-binario",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG audio baixado binario",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1030,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "debug-ffmpeg-stderr",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG ffmpeg stderr",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1510,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "debug-ffmpeg-code",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG ffmpeg codigo",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1510,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "node-prepara-conversao-wav",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Conversao WAV",
+        "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui baixar seu audio. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.filename = msg.audioInputPath;\nmsg.ffmpegArgs = '-nostdin -hide_banner -loglevel error -y -i \"' + msg.audioInputPath + '\" -ar 16000 -ac 1 \"' + msg.audioOutputPath + '\"';\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 260,
+        "wires": [
+            [
+                "node-salva-oga"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-valida-conversao-wav",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Valida Conversao WAV",
+        "func": "const rc = msg.rc || {};\nif (rc.code !== 0) {\n    const detalhes = rc.message ? ' Detalhes: ' + rc.message : '';\n    node.warn('Falha ao converter audio para WAV.' + detalhes);\n    msg.payload = {\n        chatId: msg.chatId,\n        type: 'message',\n        content: 'Nao consegui converter seu audio. Pode enviar novamente ou digitar sua mensagem?'\n    };\n    msg.ttsText = msg.payload.content;\n    return [null, msg];\n}\n\nmsg.filename = msg.audioOutputPath;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1500,
+        "y": 260,
+        "wires": [
+            [
+                "node-le-wav"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-http-telegram-updates",
+        "type": "http in",
+        "z": "tab-soulia",
+        "name": "Receber updates Express",
+        "url": "/telegram/updates",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 100,
+        "y": 120,
+        "wires": [
+            [
+                "node-telegram-in",
+                "node-http-telegram-ack"
+            ]
+        ]
+    },
+    {
+        "id": "node-http-telegram-ack",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "ACK Express",
+        "func": "msg.statusCode = 200;\nmsg.payload = { ok: true };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 350,
+        "y": 200,
+        "wires": [
+            [
+                "node-http-telegram-response"
+            ]
+        ]
+    },
+    {
+        "id": "node-http-telegram-response",
+        "type": "http response",
+        "z": "tab-soulia",
+        "name": "Responder Express",
+        "statusCode": "",
+        "headers": {},
+        "x": 600,
+        "y": 200,
+        "wires": []
+    }
+]

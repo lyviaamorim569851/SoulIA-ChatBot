@@ -1,0 +1,20 @@
+services:
+  node-red:
+    build: .
+    container_name: soulaiapp
+    ports:
+      - "${PORT:-1880}:1880"
+    env_file:
+      - .env
+    environment:
+      NODE_RED_UI_HOST: "0.0.0.0"
+    volumes:
+      - ./node-red/flows:/usr/src/app/node-red/flows
+      - ./node-red/settings.js:/usr/src/app/node-red/settings.js
+      - soulaiapp_cred:/usr/src/app/node-red/credentials
+      - ./data:/data
+      - ./workspace:/workspace
+    restart: unless-stopped
+
+volumes:
+  soulaiapp_cred:
