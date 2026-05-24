@@ -1,1069 +1,1279 @@
 [
-  {
-    "id": "tab-soulia",
-    "type": "tab",
-    "label": "SoulIA - Telegram + Watson + BD + STT/TTS",
-    "disabled": false,
-    "info": "Fluxo completo: Telegram → Switch (text/voice) → STT (se voz) → Watson Assistant V2 → SQLite (se necessário) → TTS → Telegram"
-  },
-  {
-    "id": "39ebb9245c9f62ac",
-    "type": "tab",
-    "label": "Flow 1",
-    "disabled": true,
-    "info": "",
-    "env": []
-  },
-  {
-    "id": "31ad23b9650350d0",
-    "type": "telegram bot",
-    "botname": "SoulIA",
-    "usernames": "",
-    "chatids": "",
-    "baseapiurl": "",
-    "testenvironment": false,
-    "updatemode": "polling",
-    "addressfamily": "4",
-    "pollinterval": 300,
-    "usesocks": false,
-    "sockshost": "",
-    "socksprotocol": "socks5",
-    "socksport": 6667,
-    "socksusername": "anonymous",
-    "sockspassword": "",
-    "bothost": "",
-    "botpath": "",
-    "localbothost": "0.0.0.0",
-    "localbotport": 8443,
-    "publicbotport": 8443,
-    "privatekey": "",
-    "certificate": "",
-    "useselfsignedcertificate": false,
-    "sslterminated": false,
-    "verboselogging": false
-  },
-  {
-    "id": "82e99d372c81a9bb",
-    "type": "sqlitedb",
-    "db": "/workspace/database.db",
-    "mode": "RWC"
-  },
-  {
-    "id": "b5d13b7b6c6ef517",
-    "type": "global-config",
-    "env": []
-  },
-  {
-    "id": "node-telegram-in",
-    "type": "telegram receiver",
-    "z": "tab-soulia",
-    "name": "Receber Telegram",
-    "bot": "31ad23b9650350d0",
-    "saveDataDir": "",
-    "filterCommands": false,
-    "hasinput": true,
-    "inputs": 1,
-    "handleallupdates": false,
-    "handleprocessupdates": false,
-    "x": 90,
-    "y": 240,
-    "wires": [
-      [
-        "node-switch-tipo",
-        "node-debug-telegram-in"
-      ],
-      []
-    ]
-  },
-  {
-    "id": "node-switch-tipo",
-    "type": "switch",
-    "z": "tab-soulia",
-    "name": "Tipo de mensagem",
-    "property": "payload.type",
-    "propertyType": "msg",
-    "rules": [
-      {
-        "t": "eq",
-        "v": "message",
-        "vt": "str"
-      },
-      {
-        "t": "eq",
-        "v": "voice",
-        "vt": "str"
-      }
-    ],
-    "checkall": "true",
-    "repair": false,
-    "outputs": 2,
-    "x": 350,
-    "y": 200,
-    "wires": [
-      [
-        "node-entrada-texto"
-      ],
-      [
-        "node-entrada-audio"
-      ]
-    ]
-  },
-  {
-    "id": "node-entrada-texto",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Entrada Texto",
-    "func": "msg.chatId = msg.payload.chatId;\nmsg.originalText = String(msg.payload.content || '').trim();\nif (msg.originalText) {\n    flow.set('texto_usuario:' + msg.chatId, msg.originalText);\n}\nmsg.payload = msg.originalText || '/start';\nreturn [msg, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 580,
-    "y": 140,
-    "wires": [
-      [
-        "node-prepara-watson"
-      ],
-      [
-        "node-telegram-out-texto"
-      ]
-    ]
-  },
-  {
-    "id": "node-entrada-audio",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Entrada Audio",
-    "func": "msg.chatId = msg.payload.chatId;\nmsg.inputType = 'audio';\n\nconst rawId = msg.payload.messageId || msg.payload.message_id || msg._msgid || Date.now();\nconst safeChatId = String(msg.chatId || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');\nconst safeMessageId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst base = '/data/tmp/soulia_' + safeChatId + '_' + safeMessageId;\n\nmsg.audioInputPath = base + '.oga';\nmsg.audioOutputPath = base + '.wav';\nmsg.filename = msg.audioInputPath;\nmsg.url = msg.payload.weblink;\n\nif (!msg.url) {\n    node.warn('Audio sem URL do Telegram.');\n    return [null, null];\n}\n\nreturn [msg, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 580,
-    "y": 260,
-    "wires": [
-      [
-        "node-baixa-audio-telegram",
-        "637a065493eb5554"
-      ],
-      [
-        "node-telegram-out-texto"
-      ]
-    ]
-  },
-  {
-    "id": "node-stt",
-    "type": "watson-speech-to-text",
-    "z": "tab-soulia",
-    "name": "Speech to Text",
-    "alternatives": "",
-    "speakerlabels": false,
-    "smartformatting": false,
-    "lang": "pt-BR",
-    "langhidden": "pt-BR",
-    "langcustom": "NoCustomisationSetting",
-    "langcustomhidden": "",
-    "custom-weight": "",
-    "band": "BroadbandModel",
-    "bandhidden": "",
-    "keywords": "",
-    "keywords-threshold": "",
-    "word-confidence": false,
-    "apikey": "${WATSON_STT_APIKEY}",
-    "payload-response": false,
-    "streaming-mode": false,
-    "streaming-mute": false,
-    "auto-connect": false,
-    "discard-listening": false,
-    "disable-precheck": false,
-    "service-endpoint": "${WATSON_STT_URL}",
-    "x": 1960,
-    "y": 260,
-    "wires": [
-      [
-        "node-apos-stt",
-        "c6a6d819624bb6c8"
-      ]
-    ]
-  },
-  {
-    "id": "node-apos-stt",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Extrai texto do STT",
-    "func": "var texto = '';\n\nif (typeof msg.transcription === 'string' && msg.transcription.trim()) {\n    texto = msg.transcription.trim();\n} else if (msg.fullresult && msg.fullresult.results && msg.fullresult.results.length) {\n    var alts = msg.fullresult.results[0].alternatives || [];\n    if (alts.length) texto = String(alts[0].transcript || '').trim();\n} else if (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && msg.payload.results) {\n    var results = msg.payload.results;\n    if (results.length && results[0].alternatives && results[0].alternatives.length) {\n        texto = String(results[0].alternatives[0].transcript || '').trim();\n    }\n} else if (typeof msg.payload === 'string') {\n    texto = msg.payload.trim();\n}\n\nif (!texto) {\n    node.warn('STT sem transcricao utilizavel.');\n    return [null, null];\n}\n\nmsg.originalText = texto;\nif (msg.chatId) flow.set('texto_usuario:' + msg.chatId, texto);\nmsg.payload = texto;\nreturn [msg, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 2180,
-    "y": 260,
-    "wires": [
-      [
-        "node-prepara-watson"
-      ],
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-prepara-watson",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Prepara Watson",
-    "func": "const texto = String(msg.originalText || msg.payload || '').trim();\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || 'unknown';\nconst now = Date.now();\nconst timeoutMs = 2 * 60 * 1000;\nconst lastActivityKey = 'last_activity:' + chatId;\nconst startedKey = 'started:' + chatId;\nconst resetNextKey = 'reset_next:' + chatId;\nconst timeoutHandleKey = 'timeout_handle:' + chatId;\nconst lastActivity = Number(flow.get(lastActivityKey) || 0);\nconst inactive = lastActivity && (now - lastActivity > timeoutMs);\nconst resetByText = /^(\\/start|reiniciar|reiniciar conversa|recomeçar|recomecar|resetar|nova conversa|iniciar novamente|começar de novo|comecar de novo)$/i.test(texto);\nconst resetNext = flow.get(resetNextKey) === true;\nconst shouldReset = inactive || resetByText || resetNext;\n\nif (shouldReset) {\n    const oldTimer = flow.get(timeoutHandleKey);\n    if (oldTimer) clearTimeout(oldTimer);\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, false);\n}\n\nconst oldTimer = flow.get(timeoutHandleKey);\nif (oldTimer) clearTimeout(oldTimer);\nconst timeoutHandle = setTimeout(function() {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, true);\n    flow.set(timeoutHandleKey, null);\n}, timeoutMs);\nflow.set(timeoutHandleKey, timeoutHandle);\n\nmsg.isFirstInteraction = shouldReset || flow.get(startedKey) !== true;\nflow.set(startedKey, true);\nflow.set(lastActivityKey, now);\n\nif (texto) {\n    flow.set('texto_usuario:' + chatId, texto);\n    msg.originalText = texto;\n}\n\nconst assistantApiKey = env.get('WATSON_ASSISTANT_APIKEY') || '';\nconst assistantUrl = env.get('WATSON_ASSISTANT_URL') || '';\nconst assistantId = env.get('WATSON_ASSISTANT_ID') || env.get('WATSON_ENVIRONMENT_ID') || '';\n\nmsg.params = Object.assign({}, msg.params || {}, {\n    session_id: String(chatId)\n});\n\nif (assistantApiKey) msg.params.apikey = assistantApiKey;\nif (assistantUrl) msg.params.endpoint = assistantUrl;\nif (assistantId) msg.params.assistant_id = assistantId;\n\nif (shouldReset) {\n    msg.params.reset_session = true;\n}\n\nmsg.additional_context = Object.assign({}, msg.additional_context || {}, {\n    canal: 'telegram',\n    chat_id: String(chatId),\n    sessao_reiniciada: shouldReset,\n    sessao_expirada: inactive,\n    primeira_interacao: msg.isFirstInteraction\n});\n\nmsg.payload = texto || '/start';\nreturn msg;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 800,
-    "y": 140,
-    "wires": [
-      [
-        "node-watson-v2",
-        "node-debug-watson-req"
-      ]
-    ]
-  },
-  {
-    "id": "node-watson-v2",
-    "type": "watson-assistant-v2",
-    "z": "tab-soulia",
-    "name": "Watson SoulIA",
-    "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
-    "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
-    "debug": false,
-    "restart": true,
-    "return_context": true,
-    "alternate_intents": true,
-    "multisession": true,
-    "timeout": "3000",
-    "optout-learning": false,
-    "persist-session-id": false,
-    "x": 1040,
-    "y": 140,
-    "wires": [
-      [
-        "node-interpreta-resposta",
-        "node-debug-watson-raw"
-      ]
-    ]
-  },
-  {
-    "id": "node-interpreta-resposta",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Interpreta Resposta Watson",
-    "func": "const watson = msg.payload || {};\nconst chatId = msg.chatId || 'unknown';\nconst usuarioSessaoKey = 'usuario_id:' + chatId;\nconst usuarioPadraoId = flow.get(usuarioSessaoKey) || '';\nconst textoUsuario = String(\n    msg.originalText ||\n    flow.get('texto_usuario:' + chatId) ||\n    ''\n).trim();\n\nfunction getTextoWatson() {\n    const generic = (watson.output && watson.output.generic) ? watson.output.generic : [];\n    const textos = [];\n\n    generic.forEach(function(item) {\n        if (item.response_type !== 'text') return;\n        if (item.text) textos.push(String(item.text).trim());\n        if (Array.isArray(item.values)) {\n            item.values.forEach(function(value) {\n                if (value && value.text) textos.push(String(value.text).trim());\n            });\n        }\n    });\n\n    return textos.filter(Boolean).join('\\n\\n');\n}\n\nfunction getUserDefined() {\n    const contexto = watson.context || {};\n    const direto = Object.assign({}, contexto.user_defined || {});\n    ['acao_consulta', 'acao', 'action', 'template_resposta', 'template_sem_usuario', 'template_sem_resultado', 'template_email_invalido', 'template_saldo_insuficiente', 'template_item_nao_informado', 'template_item_ja_adquirido', 'template_email_ja_cadastrado', 'template_cadastro_sucesso', 'item_escolhido', 'item_escolhido_literal', 'intencao_identificada', 'dados_necessarios', 'follow_up', 'requer_follow_up', 'template_item_missao', 'template_item_recompensa', 'template_item_avatar', 'template_item_acao'].forEach(function(chave) {\n        if (contexto[chave] !== undefined && direto[chave] === undefined) direto[chave] = contexto[chave];\n    });\n    const skills = (watson.context && watson.context.skills) ? watson.context.skills : {};\n    const combinado = Object.assign({}, direto);\n\n    for (var key in skills) {\n        const ud = (skills[key] && skills[key].user_defined) ? skills[key].user_defined : {};\n        Object.assign(combinado, ud);\n    }\n\n    return combinado;\n}\n\nfunction getIntentPrincipal() {\n    const intents = (watson.output && Array.isArray(watson.output.intents)) ? watson.output.intents : (Array.isArray(watson.intents) ? watson.intents : []);\n    if (!intents.length) return '';\n    return String(intents[0].intent || '').toLowerCase();\n}\n\nfunction getEntidades() {\n    const rawEntities = (watson.output && Array.isArray(watson.output.entities)) ? watson.output.entities : (Array.isArray(watson.entities) ? watson.entities : []);\n    const entidades = {};\n    rawEntities.forEach(function(entity) {\n        const nome = String(entity.entity || '').toLowerCase();\n        const valor = String(entity.value || '').toLowerCase();\n        if (nome && valor && !entidades[nome]) entidades[nome] = valor;\n    });\n    return entidades;\n}\n\nfunction normalizarAcao(raw) {\n    return String(raw || '').toLowerCase().replace(/\\s+/g, '_');\n}\n\nfunction mapIntentToAcao(intent) {\n    const mapa = {\n        informar_usuario: 'identificar_usuario',\n        cadastro_nome: 'solicitar_cadastro_usuario',\n        login_diario: 'consultar_ofensiva',\n        menu_principal: 'consultar_status',\n        ver_missoes: 'consultar_missoes',\n        concluir_missao: 'consultar_missoes',\n        loja: 'consultar_loja',\n        resgatar_item: 'resgatar_item',\n        equipar_item: 'equipar_item',\n        interagir_avatar: 'consultar_avatar',\n        status_avatar: 'consultar_avatar',\n        inventario: 'consultar_inventario',\n        ver_inventario: 'consultar_inventario',\n        recompensas: 'consultar_recompensas',\n        streak_foguinho: 'consultar_ofensiva',\n        dicas_sustentabilidade: 'consultar_dicas',\n        reiniciar_conversa: 'reiniciar_conversa',\n        despedida: 'encerrar_sessao',\n        personalizar_avatar: 'consultar_avatar',\n        missoes: 'consultar_missoes'\n    };\n    return mapa[intent] || '';\n}\n\nfunction getTemplateVars(texto) {\n    const vars = [];\n    String(texto || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        vars.push(nome);\n        return match;\n    });\n    return vars;\n}\n\nfunction inferirAcaoPorTemplate(texto) {\n    const vars = getTemplateVars(texto);\n    if (!vars.length) return '';\n    if (vars.indexOf('missoes') >= 0 || vars.indexOf('total_missoes') >= 0) return 'consultar_missoes';\n    if (vars.indexOf('inventario') >= 0 || vars.indexOf('itens_comprados') >= 0) return 'consultar_inventario';\n    if (vars.indexOf('itens_avatar') >= 0) return 'consultar_loja';\n    if (vars.indexOf('recompensas') >= 0) return 'consultar_recompensas';\n    if (vars.indexOf('acoes_sustentaveis') >= 0) return 'consultar_dicas';\n    if (vars.indexOf('dias_foguinho') >= 0 || vars.indexOf('progresso_foguinho') >= 0 || vars.indexOf('pontos_acoes') >= 0 || vars.indexOf('moedas_acoes') >= 0 || vars.indexOf('foguinho_acoes') >= 0) return 'consultar_status';\n    if (vars.indexOf('nome_usuario') >= 0 || vars.indexOf('email_usuario') >= 0 || vars.indexOf('nivel_usuario') >= 0 || vars.indexOf('xp_usuario') >= 0) return 'consultar_status';\n    if (vars.indexOf('item_equipado') >= 0 || vars.indexOf('avatar_humor') >= 0 || vars.indexOf('nivel_relacionamento') >= 0 || vars.indexOf('avatar_nome') >= 0) return 'consultar_avatar';\n    return '';\n}\n\nfunction valorPermitido(valor, permitidos) {\n    return permitidos.indexOf(valor) >= 0 ? valor : '';\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction extrairEmail(texto) {\n    let raw = String(texto || '').trim();\n    raw = raw.replace(/^\\/?start\\s*/i, '').trim();\n    const emailMatch = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i);\n    if (emailMatch) return emailMatch[0].trim().toLowerCase();\n    raw = raw.replace(/^(meu email e|meu email é|meu e-mail e|meu e-mail é|email|e-mailCreate|e-mail|usuario|usuário|username|entrar com|pode usar)\\s+/i, '').trim();\n    raw = raw.replace(/[.!?]+$/g, '').trim();\n    return raw.toLowerCase();\n}\n\nfunction temEmailNoTexto(texto) {\n    return /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i.test(String(texto || ''));\n}\n\nfunction extrairItemAvatar(texto) {\n    const normalizado = String(texto || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const itens = [\n        { nome: 'Fone futurista', termos: ['fone futurista', 'fone'] },\n        { nome: 'Mochila digital', termos: ['mochila digital', 'mochila'] },\n        { nome: 'Oculos', termos: ['oculos', 'oculo'] },\n        { nome: 'Bone', termos: ['bone', 'boné'] },\n        { nome: 'Capa', termos: ['capa'] }\n    ];\n\n    for (const item of itens) {\n        if (item.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) {\n            return item.nome;\n        }\n    }\n\n    return '';\n}\n\nfunction normalizarItemAvatar(valor) {\n    const normalizado = String(valor || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/_/g, ' ')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const mapa = {\n        'bone': 'Bone',\n        'chapeu': 'Bone',\n        'oculos': 'Oculos',\n        'oculo': 'Oculos',\n        'capa': 'Capa',\n        'fone': 'Fone futurista',\n        'fone futurista': 'Fone futurista',\n        'mochila': 'Mochila digital',\n        'mochila digital': 'Mochila digital',\n        'mochila sustentavel': 'Mochila digital'\n    };\n\n    return mapa[normalizado] || '';\n}\n\nif (msg.error) {\n    node.warn('Erro retornado pelo Watson.');\n    return [null, null];\n}\n\nconst userDefined = getUserDefined();\nconst textoWatson = getTextoWatson();\nconst intentPrincipal = getIntentPrincipal();\nconst entidades = getEntidades();\nlet acao = normalizarAcao(userDefined.acao_consulta || userDefined.acao || userDefined.action) || mapIntentToAcao(intentPrincipal) || inferirAcaoPorTemplate(userDefined.template_resposta || textoWatson);\nconst cadastroPendenteKey = 'cadastro_pendente:' + chatId;\nconst cadastroPendente = flow.get(cadastroPendenteKey) === true;\n\nif (cadastroPendente && temEmailNoTexto(textoUsuario)) {\n    acao = 'cadastrar_usuario';\n} else if (!usuarioPadraoId && temEmailNoTexto(textoUsuario)) {\n    acao = 'identificar_usuario';\n} else if (!usuarioPadraoId && intentPrincipal === 'informar_usuario') {\n    acao = 'identificar_usuario';\n}\n\nif (!acao) {\n    if (!textoWatson) return [null, null];\n    msg.ttsText = textoWatson;\n    msg.payload = { chatId: chatId, type: 'message', content: textoWatson };\n    return [null, msg];\n}\n\nmsg.queryType = acao;\nmsg.watsonTemplate = userDefined.template_resposta || textoWatson;\nmsg.watsonTemplateSemUsuario = userDefined.template_sem_usuario || '';\nmsg.watsonTemplateSemResultado = userDefined.template_sem_resultado || '';\nmsg.watsonTemplateEmailInvalido = userDefined.template_email_invalido || '';\nmsg.watsonTemplateEmailJaCadastrado = userDefined.template_email_ja_cadastrado || '';\nmsg.watsonTemplateCadastroSucesso = userDefined.template_cadastro_sucesso || '';\nmsg.watsonTemplateSaldoInsuficiente = userDefined.template_saldo_insuficiente || '';\nmsg.watsonTemplateItemNaoInformado = userDefined.template_item_nao_informado || '';\nmsg.watsonTemplateItemJaAdquirido = userDefined.template_item_ja_adquirido || '';\nmsg.watsonTemplateItemMissao = userDefined.template_item_missao || '';\nmsg.watsonTemplateItemRecompensa = userDefined.template_item_recompensa || '';\nmsg.watsonTemplateItemAvatar = userDefined.template_item_avatar || '';\nmsg.watsonTemplateItemAcao = userDefined.template_item_acao || '';\nmsg.intentPrincipal = intentPrincipal;\nmsg.entidadesWatson = entidades;\nmsg.usuarioId = usuarioPadraoId;\nmsg.textoUsuario = textoUsuario;\nmsg.watsonMetadata = {\n    intencao_identificada: userDefined.intencao_identificada || intentPrincipal,\n    acao: acao,\n    dados_necessarios: userDefined.dados_necessarios || '',\n    follow_up: userDefined.follow_up || '',\n    requer_follow_up: userDefined.requer_follow_up || false,\n    item_escolhido: userDefined.item_escolhido || entidades.item_avatar || '',\n    item_escolhido_literal: userDefined.item_escolhido_literal || ''\n};\n\nif (acao === 'reiniciar_conversa' || acao === 'encerrar_sessao') {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set('started:' + chatId, false);\n    flow.set('reset_next:' + chatId, true);\n    flow.set('cadastro_pendente:' + chatId, false);\n    if (!msg.watsonTemplate) return [null, null];\n    msg.ttsText = msg.watsonTemplate;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'solicitar_cadastro_usuario') {\n    flow.set(cadastroPendenteKey, true);\n    if (!msg.watsonTemplate) return [null, null];\n    msg.ttsText = msg.watsonTemplate;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'cadastrar_usuario') {\n    const emailCadastro = sqlTexto(extrairEmail(textoUsuario));\n    msg.emailInformado = emailCadastro;\n    msg.queryType = 'cadastrar_usuario';\n\n    if (!emailCadastro || !emailCadastro.includes('@')) {\n        const templateEmail = msg.watsonTemplateEmailInvalido || msg.watsonTemplate;\n        if (!templateEmail) return [null, null];\n        msg.ttsText = templateEmail;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    msg.topic = \"SELECT id, nome, email, nivel, xp, moedas FROM usuarios WHERE lower(trim(email)) = lower(trim('\" + emailCadastro + \"')) LIMIT 1\";\n    return [msg, null];\n}\n\nif (acao === 'identificar_usuario') {\n    const email = sqlTexto(extrairEmail(textoUsuario));\n    msg.emailInformado = email;\n    msg.queryType = 'identificar_usuario';\n\n    if (!email || !email.includes('@')) {\n        const templateEmail = msg.watsonTemplateEmailInvalido || msg.watsonTemplate;\n        if (!templateEmail) return [null, null];\n        msg.ttsText = templateEmail;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    msg.topic = \"SELECT u.id, u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id WHERE lower(trim(u.email)) = lower(trim('\" + email + \"')) ORDER BY o.data_ofensiva DESC LIMIT 1\";\n    return [msg, null];\n}\n\nif (!usuarioPadraoId) {\n    const templateSemUsuario = msg.watsonTemplateSemUsuario || msg.watsonTemplate;\n    if (!templateSemUsuario) return [null, null];\n    msg.ttsText = templateSemUsuario;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'consultar_status' || acao === 'consultar_perfil' || acao === 'perfil' || acao === 'usuario') {\n    msg.queryType = 'consultar_status';\n    msg.topic = \"SELECT u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_missoes' || acao === 'missoes' || acao === 'concluir_missao') {\n    const tipoMissao = valorPermitido(entidades.tipo_missao || '', ['diaria', 'diária', 'semanal', 'sustentavel', 'sustentável']);\n    const tipoNormalizado = tipoMissao.replace('á', 'a').replace('é', 'e');\n    msg.queryType = 'consultar_missoes';\n    msg.topic = \"SELECT m.id, m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + usuarioPadraoId + \"' WHERE m.ativa = 1\" + (tipoNormalizado ? \" AND m.tipo = '\" + tipoNormalizado + \"'\" : \"\") + \" ORDER BY m.recompensa_xp\";\n} else if (acao === 'consultar_recompensas' || acao === 'recompensas') {\n    const tipoRecompensa = valorPermitido(entidades.recompensa_tipo || '', ['desconto', 'item_exclusivo', 'pontos']);\n    msg.queryType = 'consultar_recompensas';\n    msg.topic = \"SELECT r.nome, r.tipo, r.custo, r.descricao, u.moedas AS moedas_usuario, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM recompensas r CROSS JOIN usuarios u LEFT JOIN recompensas_usuario ru ON ru.recompensa_id = r.id AND ru.usuario_id = u.id WHERE r.ativa = 1 AND u.id = '\" + usuarioPadraoId + \"'\" + (tipoRecompensa ? \" AND r.tipo = '\" + tipoRecompensa + \"'\" : \"\") + \" ORDER BY r.custo, r.nome\";\n} else if (acao === 'equipar_item' || acao === 'resgatar_item') {\n    const itemAvatar = normalizarItemAvatar(userDefined.item_escolhido || entidades.item_avatar) || extrairItemAvatar(textoUsuario);\n    msg.queryType = acao;\n    msg.itemAvatarBuscado = itemAvatar;\n\n    if (!itemAvatar) {\n        const templateItemNaoInformado = msg.watsonTemplateItemNaoInformado || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateItemNaoInformado) return [null, null];\n        msg.ttsText = templateItemNaoInformado;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    const itemSql = sqlTexto(itemAvatar);\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, a.nome AS avatar_nome, ia.id AS item_avatar_id, ia.nome AS item_nome, ia.preco AS preco_item, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' AND lower(ia.nome) = lower('\" + itemSql + \"') LIMIT 1\";\n} else if (acao === 'consultar_inventario' || acao === 'inventario' || acao === 'ver_inventario') {\n    msg.queryType = 'consultar_inventario';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, 1 AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN inventario_usuario iu ON iu.usuario_id = u.id JOIN itens_avatar ia ON ia.id = iu.item_avatar_id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY equipado DESC, ia.nome\";\n} else if (acao === 'consultar_loja' || acao === 'consultar_avatar' || acao === 'personalizar_avatar' || acao === 'consultar_itens') {\n    const tipoItem = valorPermitido(entidades.item_avatar || '', ['acessorio', 'roupa', 'skin']);\n    msg.queryType = acao === 'consultar_loja' ? 'consultar_loja' : 'consultar_avatar';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id CROSS JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"'\" + (tipoItem ? \" AND ia.tipo = '\" + tipoItem + \"'\" : \"\") + \" ORDER BY adquirido DESC, equipado DESC, ia.preco, ia.nome\";\n} else if (acao === 'consultar_ofensiva' || acao === 'streak_foguinho' || acao === 'ofensiva') {\n    msg.queryType = 'consultar_ofensiva';\n    msg.topic = \"SELECT u.nome, u.nivel, u.xp, u.moedas, o.dias_atuais, o.progresso_diario, o.data_ofensiva, o.concluida, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_dicas' || acao === 'dicas_sustentabilidade' || acao === 'consultar_acoes') {\n    const categoria = valorPermitido(entidades.acao_sustentavel || '', ['economizar_agua', 'economizar_energia', 'plantar', 'reciclar']);\n    msg.queryType = 'consultar_dicas';\n    msg.topic = \"SELECT a.titulo, a.categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada FROM acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.acao_sustentavel_id = a.id AND au.usuario_id = '\" + usuarioPadraoId + \"'\" + (categoria ? \" WHERE a.categoria = '\" + categoria + \"'\" : \"\") + \" GROUP BY a.id ORDER BY a.valor_xp DESC, a.titulo\";\n} else {\n    return [null, null];\n}\n\nreturn [msg, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1300,
-    "y": 140,
-    "wires": [
-      [
-        "node-sqlite"
-      ],
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-sqlite",
-    "type": "sqlite",
-    "z": "tab-soulia",
-    "mydb": "82e99d372c81a9bb",
-    "sqlquery": "msg.topic",
-    "sql": "",
-    "name": "Consultar BD",
-    "x": 1530,
-    "y": 80,
-    "wires": [
-      [
-        "node-formata-bd",
-        "node-debug-sqlite-raw"
-      ]
-    ]
-  },
-  {
-    "id": "node-formata-bd",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Formata Resposta BD",
-    "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst chatId = msg.chatId;\nconst tipo = msg.queryType || 'consulta';\nlet template = String(msg.watsonTemplate || '').trim();\n\nfunction simNao(valor) {\n    return Number(valor) === 1 ? 'sim' : 'nao';\n}\n\nfunction statusConclusao(valor) {\n    return Number(valor) === 1 ? 'concluida' : 'pendente';\n}\n\nfunction lista(linhas) {\n    return linhas.filter(Boolean).join('\\n');\n}\n\nfunction textoOuVazio(valor) {\n    return valor === undefined || valor === null ? '' : String(valor);\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction idSeguro(prefixo, valor) {\n    const base = String(valor || '')\n        .toLowerCase()\n        .replace(/[^a-z0-9]+/g, '-')\n        .replace(/^-+|-+$/g, '') || 'usuario';\n    return prefixo + base;\n}\n\nfunction nomePorEmail(email) {\n    const local = String(email || '').split('@')[0] || 'Usuario';\n    const limpo = local.replace(/[._-]+/g, ' ').trim() || 'Usuario';\n    return limpo.charAt(0).toUpperCase() + limpo.slice(1);\n}\n\nfunction renderizarTextoFinal(template, vars) {\n    const texto = renderizarTemplate(template, vars);\n    if (!texto) return null;\n    msg.templateVars = vars;\n    msg.watsonMetadata = msg.watsonMetadata || {};\n    msg.ttsText = texto;\n    msg.payload = { chatId: chatId, type: 'message', content: texto };\n    return msg;\n}\n\nfunction renderizarTemplate(template, vars) {\n    return String(template || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        return textoOuVazio(vars[nome]);\n    }).trim();\n}\n\nfunction renderizarLista(linhas, itemTemplate) {\n    if (!itemTemplate) return JSON.stringify(linhas);\n    return lista(linhas.map(function(linha) {\n        return renderizarTemplate(itemTemplate, linha);\n    }));\n}\n\nconst vars = {};\nvars.item_nome = msg.itemAvatarBuscado || '';\n\nfunction enviarSqlMutacao(queryType, topic) {\n    msg.queryType = queryType;\n    msg.topic = topic;\n    return [null, msg];\n}\n\nfunction finalizarMutacaoAvatar() {\n    const dados = msg.mutacaoAvatar || {};\n    const finalVars = Object.assign({}, dados.vars || {});\n    const finalTemplate = String(dados.template || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, finalVars);\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'cadastrar_usuario_inserir') {\n    const dados = msg.cadastroUsuario || {};\n    return enviarSqlMutacao('cadastrar_usuario_avatar', \"INSERT INTO avatares (id, usuario_id, nome, humor, nivel_relacionamento, criado_em) VALUES ('\" + sqlTexto(dados.avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', 'SoulAI', 'feliz', 1, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'cadastrar_usuario_avatar') {\n    const dados = msg.cadastroUsuario || {};\n    flow.set('usuario_id:' + chatId, dados.usuario_id);\n    flow.set('usuario_nome:' + chatId, dados.nome_usuario);\n    flow.set('cadastro_pendente:' + chatId, false);\n    const finalVars = {\n        usuario_id: dados.usuario_id,\n        nome_usuario: dados.nome_usuario,\n        email_usuario: dados.email_usuario,\n        nivel_usuario: 1,\n        xp_usuario: 0,\n        moedas_usuario: 20,\n        avatar_nome: 'SoulAI'\n    };\n    const finalTemplate = String(msg.watsonTemplateCadastroSucesso || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, finalVars);\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'resgatar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('resgatar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'resgatar_item_inserir') {\n    return finalizarMutacaoAvatar();\n}\n\nif (tipo === 'equipar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('equipar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'equipar_item_inserir' || tipo === 'equipar_item_desequipar') {\n    const dados = msg.mutacaoAvatar || {};\n    if (tipo === 'equipar_item_inserir') {\n        return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n    }\n    return enviarSqlMutacao('equipar_item_finalizar', \"UPDATE inventario_usuario SET equipado = 1 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"' AND item_avatar_id = '\" + sqlTexto(dados.item_avatar_id) + \"'\");\n}\n\nif (tipo === 'equipar_item_finalizar') {\n    return finalizarMutacaoAvatar();\n}\n\nif (tipo === 'cadastrar_usuario') {\n    vars.email_usuario = msg.emailInformado || '';\n\n    if (rows.length) {\n        const existente = rows[0];\n        vars.nome_usuario = existente.nome || '';\n        vars.email_usuario = existente.email || vars.email_usuario;\n        template = String(msg.watsonTemplateEmailJaCadastrado || msg.watsonTemplateSemResultado || template || '').trim();\n    } else {\n        const email = msg.emailInformado || '';\n        const usuarioId = idSeguro('usuario-', email);\n        const avatarId = idSeguro('avatar-', email);\n        const nomeUsuario = nomePorEmail(email);\n        msg.cadastroUsuario = {\n            usuario_id: usuarioId,\n            avatar_id: avatarId,\n            nome_usuario: nomeUsuario,\n            email_usuario: email\n        };\n        return enviarSqlMutacao('cadastrar_usuario_inserir', \"INSERT INTO usuarios (id, nome, email, senha_hash, nivel, xp, moedas, criado_em) VALUES ('\" + sqlTexto(usuarioId) + \"', '\" + sqlTexto(nomeUsuario) + \"', '\" + sqlTexto(email) + \"', 'hash_telegram_cadastro', 1, 0, 20, CURRENT_TIMESTAMP)\");\n    }\n} else if (!rows.length) {\n    vars.resultado = '[]';\n    vars.email_informado = msg.emailInformado || '';\n    template = String(msg.watsonTemplateSemResultado || template || '').trim();\n} else if (tipo === 'identificar_usuario') {\n    const usuario = rows[0];\n    flow.set('usuario_id:' + chatId, usuario.id);\n    flow.set('usuario_nome:' + chatId, usuario.nome);\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n} else if (tipo === 'consultar_status') {\n    const usuario = rows[0];\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n    vars.pontos_acoes = usuario.pontos_acoes || 0;\n    vars.moedas_acoes = usuario.moedas_acoes || 0;\n    vars.foguinho_acoes = usuario.foguinho_acoes || 0;\n} else if (tipo === 'consultar_missoes') {\n    const missoes = rows.map(function(missao) {\n        return Object.assign({}, missao, {\n            progresso: missao.progresso || 0,\n            status_missao: statusConclusao(missao.concluida)\n        });\n    });\n    vars.missoes = renderizarLista(missoes, msg.watsonTemplateItemMissao);\n    vars.total_missoes = rows.length;\n} else if (tipo === 'consultar_recompensas') {\n    vars.moedas_usuario = rows[0].moedas_usuario;\n    const recompensas = rows.map(function(recompensa) {\n        return Object.assign({}, recompensa, {\n            resgatada_texto: simNao(recompensa.resgatada)\n        });\n    });\n    vars.recompensas = renderizarLista(recompensas, msg.watsonTemplateItemRecompensa);\n} else if (tipo === 'equipar_item' || tipo === 'resgatar_item') {\n    const item = rows[0];\n    vars.usuario_id = item.usuario_id;\n    vars.moedas_usuario = item.moedas_usuario;\n    vars.avatar_nome = item.avatar_nome || '';\n    vars.item_nome = item.item_nome || msg.itemAvatarBuscado || '';\n    vars.preco_item = item.preco_item || 0;\n    vars.adquirido_texto = simNao(item.adquirido);\n    vars.equipado_texto = simNao(item.equipado);\n\n    const adquirido = Number(item.adquirido) === 1;\n    const saldo = Number(item.moedas_usuario || 0);\n    const preco = Number(item.preco_item || 0);\n\n    if (!adquirido && saldo < preco) {\n        template = String(msg.watsonTemplateSaldoInsuficiente || msg.watsonTemplateSemResultado || template || '').trim();\n    } else if (tipo === 'resgatar_item' && adquirido) {\n        template = String(msg.watsonTemplateItemJaAdquirido || template || '').trim();\n    } else {\n        if (!adquirido) vars.moedas_usuario = saldo - preco;\n        msg.mutacaoAvatar = {\n            usuario_id: item.usuario_id,\n            item_avatar_id: item.item_avatar_id,\n            vars: Object.assign({}, vars),\n            template: template\n        };\n\n        if (!adquirido) {\n            return enviarSqlMutacao(\n                tipo === 'resgatar_item' ? 'resgatar_item_debitar' : 'equipar_item_debitar',\n                \"UPDATE usuarios SET moedas = moedas - \" + preco + \" WHERE id = '\" + sqlTexto(item.usuario_id) + \"' AND moedas >= \" + preco\n            );\n        }\n\n        if (tipo === 'equipar_item') {\n            return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(item.usuario_id) + \"'\");\n        }\n    }\n} else if (tipo === 'consultar_inventario') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.inventario = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    vars.itens_comprados = vars.inventario;\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : 'Nenhum';\n} else if (tipo === 'consultar_loja' || tipo === 'consultar_avatar') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.itens_avatar = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : '';\n} else if (tipo === 'consultar_ofensiva') {\n    const ofensiva = rows[0];\n    vars.nome_usuario = ofensiva.nome;\n    vars.nivel_usuario = ofensiva.nivel;\n    vars.xp_usuario = ofensiva.xp;\n    vars.moedas_usuario = ofensiva.moedas;\n    vars.dias_foguinho = ofensiva.dias_atuais || 0;\n    vars.progresso_foguinho = ofensiva.progresso_diario || 0;\n    vars.data_foguinho = ofensiva.data_ofensiva || '';\n    vars.foguinho_concluido = simNao(ofensiva.concluida);\n    vars.pontos_acoes = ofensiva.pontos_acoes || 0;\n    vars.moedas_acoes = ofensiva.moedas_acoes || 0;\n    vars.foguinho_acoes = ofensiva.foguinho_acoes || 0;\n} else if (tipo === 'consultar_dicas') {\n    const acoes = rows.map(function(acao) {\n        return Object.assign({}, acao, {\n            realizada_texto: simNao(acao.realizada)\n        });\n    });\n    vars.acoes_sustentaveis = renderizarLista(acoes, msg.watsonTemplateItemAcao);\n}\n\nif (!template) return null;\n\nconst texto = renderizarTemplate(template, vars);\nif (!texto) return null;\n\nmsg.templateVars = vars;\nmsg.watsonMetadata = msg.watsonMetadata || {};\nmsg.ttsText = texto;\nmsg.payload = { chatId: chatId, type: 'message', content: texto };\nreturn msg;",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1760,
-    "y": 80,
-    "wires": [
-      [
-        "node-prepara-tts"
-      ],
-      [
-        "node-sqlite"
-      ]
-    ]
-  },
-  {
-    "id": "node-prepara-tts",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Prepara TTS",
-    "func": "var texto = msg.ttsText;\nif (!texto) {\n    if (typeof msg.payload === 'string') {\n        texto = msg.payload;\n    } else if (msg.payload && msg.payload.content) {\n        texto = msg.payload.content;\n    }\n}\n\ntexto = String(texto || '').trim();\nif (!texto) return [null, null];\n\nconst payloadTexto = (msg.payload && typeof msg.payload === 'object' && msg.payload.chatId)\n    ? msg.payload\n    : { chatId: msg.chatId, type: 'message', content: texto };\n\nconst msgTexto = Object.assign({}, msg, { payload: payloadTexto });\nconst msgTts = Object.assign({}, msg, {\n    payload: texto,\n    payloadParaTelegram: payloadTexto\n});\n\nreturn [msgTexto, msgTts];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1990,
-    "y": 140,
-    "wires": [
-      [
-        "node-telegram-out-texto",
-        "node-debug-out-texto"
-      ],
-      [
-        "node-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-tts",
-    "type": "watson-text-to-speech",
-    "z": "tab-soulia",
-    "name": "Text to Speech",
-    "lang": "pt-BR",
-    "langhidden": "pt-BR",
-    "langcustom": "NoCustomisationSetting",
-    "langcustomhidden": "",
-    "voice": "pt-BR_IsabelaV3Voice",
-    "voicehidden": "pt-BR_IsabelaV3Voice",
-    "format": "audio/ogg;codecs=opus",
-    "password": "",
-    "apikey": "${WATSON_TTS_APIKEY}",
-    "payload-response": false,
-    "service-endpoint": "${WATSON_TTS_URL}",
-    "x": 2200,
-    "y": 140,
-    "wires": [
-      [
-        "8d4ba568abbecf2f"
-      ]
-    ]
-  },
-  {
-    "id": "node-monta-saida-telegram",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Monta Saida Telegram",
-    "func": "const chatId = msg.chatId; // buffer ogg gerado pelo TTS\nconst payloadTexto = msg.payloadParaTelegram; // objeto {chatId, type, content}\n\n// Mensagem de texto para a saida 1\nconst msgTexto = {\n    chatId: chatId,\n    type: 'message',\n    content: (payloadTexto && payloadTexto.content) ? payloadTexto.content : String(payloadTexto || '')\n};\n\nreturn Object.assign({}, msg, { payload: msgTexto });",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 2440,
-    "y": 100,
-    "wires": [
-      [
-        "node-telegram-out-texto",
-        "node-debug-out-texto"
-      ],
-      []
-    ]
-  },
-  {
-    "id": "node-telegram-out-texto",
-    "type": "telegram sender",
-    "z": "tab-soulia",
-    "name": "Enviar Texto Telegram",
-    "bot": "31ad23b9650350d0",
-    "haserroroutput": false,
-    "outputs": 1,
-    "x": 2720,
-    "y": 120,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "node-telegram-out-audio",
-    "type": "telegram sender",
-    "z": "tab-soulia",
-    "name": "Enviar Audio Telegram",
-    "bot": "31ad23b9650350d0",
-    "haserroroutput": false,
-    "outputs": 1,
-    "x": 2760,
-    "y": 200,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "node-catch-erros",
-    "type": "catch",
-    "z": "tab-soulia",
-    "name": "Capturar Erros",
-    "scope": null,
-    "uncaught": false,
-    "x": 180,
-    "y": 440,
-    "wires": [
-      [
-        "node-erro-amigavel",
-        "600ba62635a1805d"
-      ]
-    ]
-  },
-  {
-    "id": "node-erro-amigavel",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Mensagem de Erro Amigavel",
-    "func": "if (msg.errorHandled) return null;\nmsg.errorHandled = true;\n\nconst erro = msg.error || {};\nconst partes = [];\n\nif (erro.message) partes.push('message=' + erro.message);\nif (erro.source) {\n    partes.push('source=' + [erro.source.id, erro.source.type, erro.source.name].filter(Boolean).join('/'));\n}\nif (erro.stack) partes.push('stack=' + erro.stack);\n\ntry {\n    partes.push('error_json=' + JSON.stringify(erro));\n} catch (e) {\n    partes.push('error_raw=' + String(erro));\n}\n\nnode.warn(partes.length ? partes.join(' | ') : 'Erro capturado no fluxo sem detalhes.');\n\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || (msg.originalMessage && msg.originalMessage.chat && msg.originalMessage.chat.id);\nconst texto = 'Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?';\n\nmsg.ttsText = texto;\nmsg.payload = {\n    chatId: chatId,\n    type: 'message',\n    content: texto\n};\n\nreturn chatId ? msg : null;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 520,
-    "y": 440,
-    "wires": [
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-debug-telegram-in",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG entrada Telegram",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 350,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "node-debug-watson-req",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG request Watson",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 830,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "node-debug-watson-raw",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG retorno Watson bruto",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1270,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "node-debug-sqlite-raw",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG retorno SQLite",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1690,
-    "y": 20,
-    "wires": []
-  },
-  {
-    "id": "node-debug-out-texto",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG saida texto",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 2710,
-    "y": 60,
-    "wires": []
-  },
-  {
-    "id": "node-debug-out-audio",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG saida audio",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 2720,
-    "y": 260,
-    "wires": []
-  },
-  {
-    "id": "node-comment-overview",
-    "type": "comment",
-    "z": "tab-soulia",
-    "name": "SOULIA - Telegram + Watson V2 + SQLite + STT/TTS | Voz: Telegram OGA -> FFmpeg WAV 16k mono -> Watson STT",
-    "info": "",
-    "x": 520,
-    "y": 480,
-    "wires": []
-  },
-  {
-    "id": "600ba62635a1805d",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "debug 36",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "false",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 390,
-    "y": 380,
-    "wires": []
-  },
-  {
-    "id": "8d4ba568abbecf2f",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "debug 37",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "true",
-    "targetType": "full",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 2430,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "f24725617eb32c15",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Monta Saida Audio Telegram",
-    "func": "var chat_id = msg.chatId;\nvar audio_buffer = msg.speech;\n\nmsg.payload = {\n  chatId: chat_id,\n  type: 'voice',\n  content: audio_buffer\n};\n\nreturn msg;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 2440,
-    "y": 200,
-    "wires": [
-      [
-        "node-telegram-out-audio",
-        "node-debug-out-audio"
-      ]
-    ]
-  },
-  {
-    "id": "637a065493eb5554",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "debug 20",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "true",
-    "targetType": "full",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 710,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "c6a6d819624bb6c8",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "debug 21",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "true",
-    "targetType": "full",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 950,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "node-baixa-audio-telegram",
-    "type": "http request",
-    "z": "tab-soulia",
-    "name": "Baixar Audio Telegram",
-    "method": "GET",
-    "ret": "bin",
-    "paytoqs": "ignore",
-    "url": "",
-    "tls": "",
-    "persist": false,
-    "proxy": "",
-    "insecureHTTPParser": false,
-    "authType": "",
-    "senderr": false,
-    "headers": [],
-    "x": 800,
-    "y": 260,
-    "wires": [
-      [
-        "node-prepara-conversao-wav",
-        "debug-audio-binario"
-      ]
-    ]
-  },
-  {
-    "id": "node-salva-oga",
-    "type": "file",
-    "z": "tab-soulia",
-    "name": "Salvar OGA temporario",
-    "filename": "filename",
-    "filenameType": "msg",
-    "appendNewline": false,
-    "createDir": true,
-    "overwriteFile": "true",
-    "encoding": "none",
-    "x": 1030,
-    "y": 260,
-    "wires": [
-      [
-        "node-converte-wav"
-      ]
-    ]
-  },
-  {
-    "id": "node-converte-wav",
-    "type": "exec",
-    "z": "tab-soulia",
-    "command": "ffmpeg",
-    "addpay": "ffmpegArgs",
-    "append": "",
-    "useSpawn": "false",
-    "timer": "",
-    "winHide": false,
-    "oldrc": false,
-    "name": "Converter OGA para WAV",
-    "x": 1270,
-    "y": 260,
-    "wires": [
-      [
-        "node-valida-conversao-wav"
-      ],
-      [
-        "debug-ffmpeg-stderr"
-      ],
-      [
-        "debug-ffmpeg-code"
-      ]
-    ]
-  },
-  {
-    "id": "node-le-wav",
-    "type": "file in",
-    "z": "tab-soulia",
-    "name": "Ler WAV convertido",
-    "filename": "filename",
-    "filenameType": "msg",
-    "format": "",
-    "chunk": false,
-    "sendError": true,
-    "encoding": "none",
-    "allProps": false,
-    "x": 1500,
-    "y": 260,
-    "wires": [
-      [
-        "node-prepara-audio-watson"
-      ]
-    ]
-  },
-  {
-    "id": "node-prepara-audio-watson",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Prepara Audio Watson WAV",
-    "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('WAV convertido vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.headers = {\n    \"Content-Type\": \"audio/wav\"\n};\n\nreturn [msg, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1730,
-    "y": 260,
-    "wires": [
-      [
-        "node-stt"
-      ],
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "debug-audio-binario",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG audio baixado binario",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1030,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "debug-ffmpeg-stderr",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG ffmpeg stderr",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1510,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "debug-ffmpeg-code",
-    "type": "debug",
-    "z": "tab-soulia",
-    "name": "DEBUG ffmpeg codigo",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1510,
-    "y": 400,
-    "wires": []
-  },
-  {
-    "id": "node-prepara-conversao-wav",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Prepara Conversao WAV",
-    "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('Audio baixado vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.filename = msg.audioInputPath;\nmsg.ffmpegArgs = '-nostdin -hide_banner -loglevel error -y -i \"' + msg.audioInputPath + '\" -ar 16000 -ac 1 \"' + msg.audioOutputPath + '\"';\nreturn [msg, null];",
-    "outputs": 2,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1030,
-    "y": 260,
-    "wires": [
-      [
-        "node-salva-oga"
-      ],
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-valida-conversao-wav",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "Valida Conversao WAV",
-    "func": "const rc = msg.rc || {};\nif (rc.code !== 0) {\n    const detalhes = rc.message ? ' Detalhes: ' + rc.message : '';\n    node.warn('Falha ao converter audio para WAV.' + detalhes);\n    return [null, null];\n}\n\nmsg.filename = msg.audioOutputPath;\nreturn [msg, null];",
-    "outputs": 2,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 1500,
-    "y": 260,
-    "wires": [
-      [
-        "node-le-wav"
-      ],
-      [
-        "node-prepara-tts"
-      ]
-    ]
-  },
-  {
-    "id": "node-http-telegram-ack",
-    "type": "function",
-    "z": "tab-soulia",
-    "name": "ACK Express",
-    "func": "msg.statusCode = 200;\nmsg.payload = { ok: true };\nreturn msg;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 210,
-    "y": 60,
-    "wires": [
-      [
-        "node-http-telegram-response"
-      ]
-    ]
-  },
-  {
-    "id": "node-http-telegram-response",
-    "type": "http response",
-    "z": "tab-soulia",
-    "name": "Responder Express",
-    "statusCode": "",
-    "headers": {},
-    "x": 450,
-    "y": 60,
-    "wires": []
-  },
-  {
-    "id": "b9d31f35851a0bbb",
-    "type": "telegram receiver",
-    "z": "39ebb9245c9f62ac",
-    "name": "Receber Telegram",
-    "bot": "31ad23b9650350d0",
-    "saveDataDir": "",
-    "filterCommands": false,
-    "hasinput": true,
-    "inputs": 1,
-    "handleallupdates": false,
-    "handleprocessupdates": false,
-    "x": 250,
-    "y": 260,
-    "wires": [
-      [
-        "9f1e066f80f0b1f6",
-        "129e864fa403ca9e"
-      ],
-      []
-    ]
-  },
-  {
-    "id": "fb228eb92560dcf4",
-    "type": "telegram sender",
-    "z": "39ebb9245c9f62ac",
-    "name": "Enviar Texto Telegram",
-    "bot": "31ad23b9650350d0",
-    "haserroroutput": false,
-    "outputs": 1,
-    "x": 1140,
-    "y": 160,
-    "wires": [
-      [
-        "67d0f569a1cd5300"
-      ]
-    ]
-  },
-  {
-    "id": "9f1e066f80f0b1f6",
-    "type": "debug",
-    "z": "39ebb9245c9f62ac",
-    "name": "Mensagem Entrada",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 490,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "67d0f569a1cd5300",
-    "type": "debug",
-    "z": "39ebb9245c9f62ac",
-    "name": "Mensagem Saída",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 1350,
-    "y": 360,
-    "wires": []
-  },
-  {
-    "id": "d56fcd68fb30041c",
-    "type": "watson-assistant-v2",
-    "z": "39ebb9245c9f62ac",
-    "name": "Watson SoulIA",
-    "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
-    "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
-    "debug": false,
-    "restart": true,
-    "return_context": true,
-    "alternate_intents": true,
-    "multisession": true,
-    "timeout": "3000",
-    "optout-learning": false,
-    "persist-session-id": false,
-    "x": 700,
-    "y": 160,
-    "wires": [
-      [
-        "fb228eb92560dcf4",
-        "0f8592e39e31df80",
-        "460fe07ae445702e"
-      ]
-    ]
-  },
-  {
-    "id": "0f8592e39e31df80",
-    "type": "debug",
-    "z": "39ebb9245c9f62ac",
-    "name": "Resposta do Watson",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 880,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "129e864fa403ca9e",
-    "type": "function",
-    "z": "39ebb9245c9f62ac",
-    "name": "Prepara Watson",
-    "func": "const newMessage = {\n    payload: '/start'\n}\n\n newMessage.payload = msg.payload.content;\n \nreturn newMessage;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 480,
-    "y": 160,
-    "wires": [
-      [
-        "d56fcd68fb30041c",
-        "c3a60eb3cc6f5652"
-      ]
-    ]
-  },
-  {
-    "id": "c3a60eb3cc6f5652",
-    "type": "debug",
-    "z": "39ebb9245c9f62ac",
-    "name": "Mensagem para Watson",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 690,
-    "y": 60,
-    "wires": []
-  },
-  {
-    "id": "460fe07ae445702e",
-    "type": "function",
-    "z": "39ebb9245c9f62ac",
-    "name": "function 1",
-    "func": "return msg.payload.output.generic[0].text;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 930,
-    "y": 220,
-    "wires": [
-      [
-        "fb228eb92560dcf4"
-      ]
-    ]
-  }
+    {
+        "id": "tab-soulia",
+        "type": "tab",
+        "label": "SoulIA - Telegram + Watson + BD + STT/TTS",
+        "disabled": false,
+        "info": "Fluxo completo: Telegram → Switch (text/voice) → STT (se voz) → Watson Assistant V2 → SQLite (se necessário) → TTS → Telegram"
+    },
+    {
+        "id": "39ebb9245c9f62ac",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": true,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "31ad23b9650350d0",
+        "type": "telegram bot",
+        "botname": "SoulIA",
+        "usernames": "",
+        "chatids": "",
+        "baseapiurl": "",
+        "testenvironment": false,
+        "updatemode": "polling",
+        "addressfamily": "4",
+        "pollinterval": 300,
+        "usesocks": false,
+        "sockshost": "",
+        "socksprotocol": "socks5",
+        "socksport": 6667,
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbothost": "0.0.0.0",
+        "localbotport": 8443,
+        "publicbotport": 8443,
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "82e99d372c81a9bb",
+        "type": "sqlitedb",
+        "db": "/workspace/database.db",
+        "mode": "RWC"
+    },
+    {
+        "id": "b5d13b7b6c6ef517",
+        "type": "global-config",
+        "env": []
+    },
+    {
+        "id": "node-telegram-in",
+        "type": "telegram receiver",
+        "z": "tab-soulia",
+        "name": "Receber Telegram",
+        "bot": "31ad23b9650350d0",
+        "saveDataDir": "",
+        "filterCommands": false,
+        "hasinput": true,
+        "inputs": 1,
+        "handleallupdates": false,
+        "handleprocessupdates": false,
+        "x": 90,
+        "y": 240,
+        "wires": [
+            [
+                "node-switch-tipo",
+                "node-debug-telegram-in"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "node-switch-tipo",
+        "type": "switch",
+        "z": "tab-soulia",
+        "name": "Tipo de mensagem",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "message",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "voice",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 350,
+        "y": 200,
+        "wires": [
+            [
+                "node-entrada-texto"
+            ],
+            [
+                "node-entrada-audio"
+            ]
+        ]
+    },
+    {
+        "id": "node-entrada-texto",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Entrada Texto",
+        "func": "msg.chatId = msg.payload.chatId;\nmsg.originalText = String(msg.payload.content || '').trim();\nif (msg.originalText) {\n    flow.set('texto_usuario:' + msg.chatId, msg.originalText);\n}\nmsg.payload = msg.originalText || '/start';\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 140,
+        "wires": [
+            [
+                "node-prepara-watson"
+            ],
+            [
+                "node-telegram-out-texto"
+            ]
+        ]
+    },
+    {
+        "id": "node-entrada-audio",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Entrada Audio",
+        "func": "msg.chatId = msg.payload.chatId;\nmsg.inputType = 'audio';\n\nconst rawId = msg.payload.messageId || msg.payload.message_id || msg._msgid || Date.now();\nconst safeChatId = String(msg.chatId || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');\nconst safeMessageId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst base = '/data/tmp/soulia_' + safeChatId + '_' + safeMessageId;\n\nmsg.audioInputPath = base + '.oga';\nmsg.audioOutputPath = base + '.wav';\nmsg.filename = msg.audioInputPath;\nmsg.url = msg.payload.weblink;\n\nif (!msg.url) {\n    node.warn('Audio sem URL do Telegram.');\n    return [null, null];\n}\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 260,
+        "wires": [
+            [
+                "node-baixa-audio-telegram",
+                "637a065493eb5554"
+            ],
+            [
+                "node-telegram-out-texto"
+            ]
+        ]
+    },
+    {
+        "id": "node-stt",
+        "type": "watson-speech-to-text",
+        "z": "tab-soulia",
+        "name": "Speech to Text",
+        "alternatives": "",
+        "speakerlabels": false,
+        "smartformatting": false,
+        "lang": "pt-BR",
+        "langhidden": "pt-BR",
+        "langcustom": "NoCustomisationSetting",
+        "langcustomhidden": "",
+        "custom-weight": "",
+        "band": "BroadbandModel",
+        "bandhidden": "",
+        "keywords": "",
+        "keywords-threshold": "",
+        "word-confidence": false,
+        "apikey": "${WATSON_STT_APIKEY}",
+        "payload-response": false,
+        "streaming-mode": false,
+        "streaming-mute": false,
+        "auto-connect": false,
+        "discard-listening": false,
+        "disable-precheck": false,
+        "service-endpoint": "${WATSON_STT_URL}",
+        "x": 1960,
+        "y": 260,
+        "wires": [
+            [
+                "node-apos-stt",
+                "c6a6d819624bb6c8"
+            ]
+        ]
+    },
+    {
+        "id": "node-apos-stt",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Extrai texto do STT",
+        "func": "var texto = '';\n\nif (typeof msg.transcription === 'string' && msg.transcription.trim()) {\n    texto = msg.transcription.trim();\n} else if (msg.fullresult && msg.fullresult.results && msg.fullresult.results.length) {\n    var alts = msg.fullresult.results[0].alternatives || [];\n    if (alts.length) texto = String(alts[0].transcript || '').trim();\n} else if (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && msg.payload.results) {\n    var results = msg.payload.results;\n    if (results.length && results[0].alternatives && results[0].alternatives.length) {\n        texto = String(results[0].alternatives[0].transcript || '').trim();\n    }\n} else if (typeof msg.payload === 'string') {\n    texto = msg.payload.trim();\n}\n\nif (!texto) {\n    node.warn('STT sem transcricao utilizavel.');\n    return [null, null];\n}\n\nmsg.originalText = texto;\nif (msg.chatId) flow.set('texto_usuario:' + msg.chatId, texto);\nmsg.payload = texto;\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2180,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-watson"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-watson",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Watson",
+        "func": "const texto = String(msg.originalText || msg.payload || '').trim();\nconst chatId = msg.chatId || (msg.payload && msg.payload.chatId) || 'unknown';\nconst now = Date.now();\nconst timeoutMs = 2 * 60 * 1000;\nconst lastActivityKey = 'last_activity:' + chatId;\nconst startedKey = 'started:' + chatId;\nconst resetNextKey = 'reset_next:' + chatId;\nconst timeoutHandleKey = 'timeout_handle:' + chatId;\nconst lastActivity = Number(flow.get(lastActivityKey) || 0);\nconst inactive = lastActivity && (now - lastActivity > timeoutMs);\nconst resetByText = /^(\\/start|reiniciar|reiniciar conversa|recomeçar|recomecar|resetar|nova conversa|iniciar novamente|começar de novo|comecar de novo)$/i.test(texto);\nconst resetNext = flow.get(resetNextKey) === true;\nconst shouldReset = inactive || resetByText || resetNext;\n\nif (shouldReset) {\n    const oldTimer = flow.get(timeoutHandleKey);\n    if (oldTimer) clearTimeout(oldTimer);\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, false);\n}\n\nconst oldTimer = flow.get(timeoutHandleKey);\nif (oldTimer) clearTimeout(oldTimer);\nconst timeoutHandle = setTimeout(function() {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set(startedKey, false);\n    flow.set(resetNextKey, true);\n    flow.set(timeoutHandleKey, null);\n}, timeoutMs);\nflow.set(timeoutHandleKey, timeoutHandle);\n\nmsg.isFirstInteraction = shouldReset || flow.get(startedKey) !== true;\nflow.set(startedKey, true);\nflow.set(lastActivityKey, now);\n\nif (texto) {\n    flow.set('texto_usuario:' + chatId, texto);\n    msg.originalText = texto;\n}\n\nconst assistantApiKey = env.get('WATSON_ASSISTANT_APIKEY') || '';\nconst assistantUrl = env.get('WATSON_ASSISTANT_URL') || '';\nconst assistantId = env.get('WATSON_ASSISTANT_ID') || env.get('WATSON_ENVIRONMENT_ID') || '';\n\nmsg.params = Object.assign({}, msg.params || {}, {\n    session_id: String(chatId)\n});\n\nif (assistantApiKey) msg.params.apikey = assistantApiKey;\nif (assistantUrl) msg.params.endpoint = assistantUrl;\nif (assistantId) msg.params.assistant_id = assistantId;\n\nif (shouldReset) {\n    msg.params.reset_session = true;\n}\n\nmsg.additional_context = Object.assign({}, msg.additional_context || {}, {\n    canal: msg.canal || 'telegram',\n    chat_id: String(chatId),\n    sessao_reiniciada: shouldReset,\n    sessao_expirada: inactive,\n    primeira_interacao: msg.isFirstInteraction\n});\n\nmsg.payload = texto || '/start';\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 140,
+        "wires": [
+            [
+                "node-watson-v2",
+                "node-debug-watson-req"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-v2",
+        "type": "watson-assistant-v2",
+        "z": "tab-soulia",
+        "name": "Watson SoulIA",
+        "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
+        "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
+        "debug": false,
+        "restart": true,
+        "return_context": true,
+        "alternate_intents": true,
+        "multisession": true,
+        "timeout": "3000",
+        "optout-learning": false,
+        "persist-session-id": false,
+        "x": 1040,
+        "y": 140,
+        "wires": [
+            [
+                "node-interpreta-resposta",
+                "node-debug-watson-raw"
+            ]
+        ]
+    },
+    {
+        "id": "node-interpreta-resposta",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Interpreta Resposta Watson",
+        "func": "const watson = msg.payload || {};\nconst chatId = msg.chatId || 'unknown';\nconst usuarioSessaoKey = 'usuario_id:' + chatId;\nconst usuarioPadraoId = flow.get(usuarioSessaoKey) || '';\nconst textoUsuario = String(\n    msg.originalText ||\n    flow.get('texto_usuario:' + chatId) ||\n    ''\n).trim();\n\nfunction getTextoWatson() {\n    const generic = (watson.output && watson.output.generic) ? watson.output.generic : [];\n    const textos = [];\n\n    generic.forEach(function(item) {\n        if (item.response_type !== 'text') return;\n        if (item.text) textos.push(String(item.text).trim());\n        if (Array.isArray(item.values)) {\n            item.values.forEach(function(value) {\n                if (value && value.text) textos.push(String(value.text).trim());\n            });\n        }\n    });\n\n    return textos.filter(Boolean).join('\\n\\n');\n}\n\nfunction getUserDefined() {\n    const contexto = watson.context || {};\n    const direto = Object.assign({}, contexto.user_defined || {});\n    ['acao_consulta', 'acao', 'action', 'template_resposta', 'template_sem_usuario', 'template_sem_resultado', 'template_email_invalido', 'template_saldo_insuficiente', 'template_item_nao_informado', 'template_item_ja_adquirido', 'template_email_ja_cadastrado', 'template_cadastro_sucesso', 'item_escolhido', 'item_escolhido_literal', 'intencao_identificada', 'dados_necessarios', 'follow_up', 'requer_follow_up', 'template_item_missao', 'template_item_recompensa', 'template_item_avatar', 'template_item_acao', 'template_missao_nao_informada', 'template_missao_ja_concluida', 'template_recompensa_nao_informada', 'template_recompensa_ja_resgatada', 'template_acao_nao_informada', 'template_acao_ja_registrada', 'recompensa_escolhida', 'recompensa_escolhida_literal', 'recompensa_tipo', 'missao_escolhida', 'missao_escolhida_literal', 'acao_sustentavel', 'acao_sustentavel_literal', 'categoria_acao'].forEach(function(chave) {\n        if (contexto[chave] !== undefined && direto[chave] === undefined) direto[chave] = contexto[chave];\n    });\n    const skills = (watson.context && watson.context.skills) ? watson.context.skills : {};\n    const combinado = Object.assign({}, direto);\n\n    for (var key in skills) {\n        const ud = (skills[key] && skills[key].user_defined) ? skills[key].user_defined : {};\n        Object.assign(combinado, ud);\n    }\n\n    return combinado;\n}\n\nfunction getIntentPrincipal() {\n    const intents = (watson.output && Array.isArray(watson.output.intents)) ? watson.output.intents : (Array.isArray(watson.intents) ? watson.intents : []);\n    if (!intents.length) return '';\n    return String(intents[0].intent || '').toLowerCase();\n}\n\nfunction getEntidades() {\n    const rawEntities = (watson.output && Array.isArray(watson.output.entities)) ? watson.output.entities : (Array.isArray(watson.entities) ? watson.entities : []);\n    const entidades = {};\n    rawEntities.forEach(function(entity) {\n        const nome = String(entity.entity || '').toLowerCase();\n        const valor = String(entity.value || '').toLowerCase();\n        if (nome && valor && !entidades[nome]) entidades[nome] = valor;\n    });\n    return entidades;\n}\n\nfunction normalizarAcao(raw) {\n    return String(raw || '').toLowerCase().replace(/\\s+/g, '_');\n}\n\nfunction mapIntentToAcao(intent) {\n    const mapa = {\n        informar_usuario: 'identificar_usuario',\n        cadastro_nome: 'solicitar_cadastro_usuario',\n        login_diario: 'consultar_ofensiva',\n        menu_principal: 'consultar_status',\n        ver_missoes: 'consultar_missoes',\n        concluir_missao: 'concluir_missao',\n        loja: 'consultar_loja',\n        resgatar_item: 'resgatar_item',\n        equipar_item: 'equipar_item',\n        interagir_avatar: 'interagir_avatar',\n        status_avatar: 'consultar_avatar',\n        inventario: 'consultar_inventario',\n        ver_inventario: 'consultar_inventario',\n        recompensas: 'consultar_recompensas',\n        resgatar_recompensa: 'resgatar_recompensa',\n        streak_foguinho: 'consultar_ofensiva',\n        dicas_sustentabilidade: 'consultar_dicas',\n        registrar_acao_sustentavel: 'registrar_acao_sustentavel',\n        reiniciar_conversa: 'reiniciar_conversa',\n        despedida: 'encerrar_sessao',\n        personalizar_avatar: 'consultar_avatar',\n        missoes: 'consultar_missoes'\n    };\n    return mapa[intent] || '';\n}\n\nfunction getTemplateVars(texto) {\n    const vars = [];\n    String(texto || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        vars.push(nome);\n        return match;\n    });\n    return vars;\n}\n\nfunction inferirAcaoPorTemplate(texto) {\n    const vars = getTemplateVars(texto);\n    if (!vars.length) return '';\n    if (vars.indexOf('missoes') >= 0 || vars.indexOf('total_missoes') >= 0) return 'consultar_missoes';\n    if (vars.indexOf('inventario') >= 0 || vars.indexOf('itens_comprados') >= 0) return 'consultar_inventario';\n    if (vars.indexOf('itens_avatar') >= 0) return 'consultar_loja';\n    if (vars.indexOf('recompensas') >= 0) return 'consultar_recompensas';\n    if (vars.indexOf('acoes_sustentaveis') >= 0) return 'consultar_dicas';\n    if (vars.indexOf('dias_foguinho') >= 0 || vars.indexOf('progresso_foguinho') >= 0 || vars.indexOf('pontos_acoes') >= 0 || vars.indexOf('moedas_acoes') >= 0 || vars.indexOf('foguinho_acoes') >= 0) return 'consultar_status';\n    if (vars.indexOf('nome_usuario') >= 0 || vars.indexOf('email_usuario') >= 0 || vars.indexOf('nivel_usuario') >= 0 || vars.indexOf('xp_usuario') >= 0) return 'consultar_status';\n    if (vars.indexOf('item_equipado') >= 0 || vars.indexOf('avatar_humor') >= 0 || vars.indexOf('nivel_relacionamento') >= 0 || vars.indexOf('avatar_nome') >= 0) return 'consultar_avatar';\n    return '';\n}\n\nfunction valorPermitido(valor, permitidos) {\n    return permitidos.indexOf(valor) >= 0 ? valor : '';\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction normalizarTexto(valor) {\n    return String(valor || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/_/g, ' ')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n}\n\nfunction extrairMissao(valor) {\n    const normalizado = normalizarTexto(valor);\n    const missoes = [\n        { id: 'missao-conversar-soulai-hoje', termos: ['conversar com a soulai hoje', 'conversar soulai', 'conversar com soulai', 'conversei com a soulai', 'falei com a soulai', 'missao conversar', 'conversar'] },\n        { id: 'missao-interagir-avatar', termos: ['interagir com o avatar', 'interagir avatar', 'missao do avatar', 'avatar'] },\n        { id: 'missao-abrir-loja', termos: ['abrir a loja', 'abri a loja', 'loja', 'missao loja'] }\n    ];\n    for (const missao of missoes) {\n        if (normalizado === normalizarTexto(missao.id)) return missao.id;\n        if (missao.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return missao.id;\n    }\n    return '';\n}\n\nfunction extrairRecompensa(valor, tipo) {\n    const normalizado = normalizarTexto(valor || tipo);\n    const recompensas = [\n        { id: 'recompensa-pontos', termos: ['pacote de pontos soulai', 'pacote de pontos', 'pontos soulai', 'pontos'] },\n        { id: 'recompensa-item-exclusivo', termos: ['item exclusivo para avatar', 'item exclusivo', 'item especial', 'avatar'] },\n        { id: 'recompensa-desconto-conta-luz', termos: ['desconto na conta de luz', 'conta de luz', 'desconto', 'energia'] }\n    ];\n    for (const recompensa of recompensas) {\n        if (normalizado === normalizarTexto(recompensa.id)) return recompensa.id;\n        if (recompensa.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return recompensa.id;\n    }\n    return '';\n}\n\nfunction extrairAcaoSustentavel(valor, categoria) {\n    const normalizado = normalizarTexto(valor || categoria);\n    const acoes = [\n        { id: 'acao-economizar-agua', categoria: 'economizar_agua', termos: ['fechar a torneira', 'escovar os dentes', 'economizar agua', 'agua', 'torneira'] },\n        { id: 'acao-economizar-energia', categoria: 'economizar_energia', termos: ['apagar luzes', 'reduzir energia', 'economizar energia', 'energia', 'luz', 'conta de luz'] },\n        { id: 'acao-plantar', categoria: 'plantar', termos: ['plantar', 'cuidar de uma muda', 'muda', 'arvore', 'planta'] },\n        { id: 'acao-reciclar', categoria: 'reciclar', termos: ['separar lixo reciclavel', 'separar lixo', 'reciclar', 'reciclagem', 'lixo'] }\n    ];\n    for (const acao of acoes) {\n        if (normalizarTexto(categoria) === normalizarTexto(acao.categoria)) return acao.id;\n        if (normalizado === normalizarTexto(acao.id)) return acao.id;\n        if (acao.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return acao.id;\n    }\n    return '';\n}\n\nfunction extrairEmail(texto) {\n    let raw = String(texto || '').trim();\n    raw = raw.replace(/^\\/?start\\s*/i, '').trim();\n    const emailMatch = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i);\n    if (emailMatch) return emailMatch[0].trim().toLowerCase();\n    raw = raw.replace(/^(meu email e|meu email é|meu e-mail e|meu e-mail é|email|e-mailCreate|e-mail|usuario|usuário|username|entrar com|pode usar)\\s+/i, '').trim();\n    raw = raw.replace(/[.!?]+$/g, '').trim();\n    return raw.toLowerCase();\n}\n\nfunction temEmailNoTexto(texto) {\n    return /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i.test(String(texto || ''));\n}\n\nfunction extrairItemAvatar(texto) {\n    const normalizado = String(texto || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const itens = [\n        { nome: 'Fone futurista', termos: ['fone futurista', 'fone'] },\n        { nome: 'Mochila digital', termos: ['mochila digital', 'mochila'] },\n        { nome: 'Oculos', termos: ['oculos', 'oculo'] },\n        { nome: 'Bone', termos: ['bone', 'boné'] },\n        { nome: 'Capa', termos: ['capa'] }\n    ];\n\n    for (const item of itens) {\n        if (item.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) {\n            return item.nome;\n        }\n    }\n\n    return '';\n}\n\nfunction normalizarItemAvatar(valor) {\n    const normalizado = String(valor || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/_/g, ' ')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n\n    const mapa = {\n        'bone': 'Bone',\n        'chapeu': 'Bone',\n        'oculos': 'Oculos',\n        'oculo': 'Oculos',\n        'capa': 'Capa',\n        'fone': 'Fone futurista',\n        'fone futurista': 'Fone futurista',\n        'mochila': 'Mochila digital',\n        'mochila digital': 'Mochila digital',\n        'mochila sustentavel': 'Mochila digital'\n    };\n\n    return mapa[normalizado] || '';\n}\n\nif (msg.error) {\n    node.warn('Erro retornado pelo Watson.');\n    return [null, null];\n}\n\nconst userDefined = getUserDefined();\nconst textoWatson = getTextoWatson();\nconst intentPrincipal = getIntentPrincipal();\nconst entidades = getEntidades();\nlet acao = normalizarAcao(userDefined.acao_consulta || userDefined.acao || userDefined.action) || mapIntentToAcao(intentPrincipal) || inferirAcaoPorTemplate(userDefined.template_resposta || textoWatson);\nconst cadastroPendenteKey = 'cadastro_pendente:' + chatId;\nconst cadastroPendente = flow.get(cadastroPendenteKey) === true;\n\nif (cadastroPendente && temEmailNoTexto(textoUsuario)) {\n    acao = 'cadastrar_usuario';\n} else if (!usuarioPadraoId && temEmailNoTexto(textoUsuario)) {\n    acao = 'identificar_usuario';\n} else if (!usuarioPadraoId && intentPrincipal === 'informar_usuario') {\n    acao = 'identificar_usuario';\n}\n\nif (!acao) {\n    if (!textoWatson) return [null, null];\n    msg.ttsText = textoWatson;\n    msg.payload = { chatId: chatId, type: 'message', content: textoWatson };\n    return [null, msg];\n}\n\nmsg.queryType = acao;\nmsg.watsonTemplate = userDefined.template_resposta || textoWatson;\nmsg.watsonTemplateSemUsuario = userDefined.template_sem_usuario || '';\nmsg.watsonTemplateSemResultado = userDefined.template_sem_resultado || '';\nmsg.watsonTemplateEmailInvalido = userDefined.template_email_invalido || '';\nmsg.watsonTemplateEmailJaCadastrado = userDefined.template_email_ja_cadastrado || '';\nmsg.watsonTemplateCadastroSucesso = userDefined.template_cadastro_sucesso || '';\nmsg.watsonTemplateSaldoInsuficiente = userDefined.template_saldo_insuficiente || '';\nmsg.watsonTemplateItemNaoInformado = userDefined.template_item_nao_informado || '';\nmsg.watsonTemplateItemJaAdquirido = userDefined.template_item_ja_adquirido || '';\nmsg.watsonTemplateItemMissao = userDefined.template_item_missao || '';\nmsg.watsonTemplateItemRecompensa = userDefined.template_item_recompensa || '';\nmsg.watsonTemplateItemAvatar = userDefined.template_item_avatar || '';\nmsg.watsonTemplateItemAcao = userDefined.template_item_acao || '';\nmsg.watsonTemplateMissaoNaoInformada = userDefined.template_missao_nao_informada || '';\nmsg.watsonTemplateMissaoJaConcluida = userDefined.template_missao_ja_concluida || '';\nmsg.watsonTemplateRecompensaNaoInformada = userDefined.template_recompensa_nao_informada || '';\nmsg.watsonTemplateRecompensaJaResgatada = userDefined.template_recompensa_ja_resgatada || '';\nmsg.watsonTemplateAcaoNaoInformada = userDefined.template_acao_nao_informada || '';\nmsg.watsonTemplateAcaoJaRegistrada = userDefined.template_acao_ja_registrada || '';\nmsg.intentPrincipal = intentPrincipal;\nmsg.entidadesWatson = entidades;\nmsg.usuarioId = usuarioPadraoId;\nmsg.textoUsuario = textoUsuario;\nmsg.watsonMetadata = {\n    intencao_identificada: userDefined.intencao_identificada || intentPrincipal,\n    acao: acao,\n    dados_necessarios: userDefined.dados_necessarios || '',\n    follow_up: userDefined.follow_up || '',\n    requer_follow_up: userDefined.requer_follow_up || false,\n    item_escolhido: userDefined.item_escolhido || entidades.item_avatar || '',\n    item_escolhido_literal: userDefined.item_escolhido_literal || '',\n    missao_escolhida: userDefined.missao_escolhida || entidades.missao_app || '',\n    recompensa_escolhida: userDefined.recompensa_escolhida || entidades.recompensa_app || '',\n    acao_sustentavel: userDefined.acao_sustentavel || entidades.acao_sustentavel || ''\n};\n\nif (acao === 'reiniciar_conversa' || acao === 'encerrar_sessao') {\n    flow.set('usuario_id:' + chatId, '');\n    flow.set('usuario_nome:' + chatId, '');\n    flow.set('texto_usuario:' + chatId, '');\n    flow.set('started:' + chatId, false);\n    flow.set('reset_next:' + chatId, true);\n    flow.set('cadastro_pendente:' + chatId, false);\n    if (!msg.watsonTemplate) return [null, null];\n    msg.ttsText = msg.watsonTemplate;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'solicitar_cadastro_usuario') {\n    flow.set(cadastroPendenteKey, true);\n    if (!msg.watsonTemplate) return [null, null];\n    msg.ttsText = msg.watsonTemplate;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'cadastrar_usuario') {\n    const emailCadastro = sqlTexto(extrairEmail(textoUsuario));\n    msg.emailInformado = emailCadastro;\n    msg.queryType = 'cadastrar_usuario';\n\n    if (!emailCadastro || !emailCadastro.includes('@')) {\n        const templateEmail = msg.watsonTemplateEmailInvalido || msg.watsonTemplate;\n        if (!templateEmail) return [null, null];\n        msg.ttsText = templateEmail;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    msg.topic = \"SELECT id, nome, email, nivel, xp, moedas FROM usuarios WHERE lower(trim(email)) = lower(trim('\" + emailCadastro + \"')) LIMIT 1\";\n    return [msg, null];\n}\n\nif (acao === 'identificar_usuario') {\n    const email = sqlTexto(extrairEmail(textoUsuario));\n    msg.emailInformado = email;\n    msg.queryType = 'identificar_usuario';\n\n    if (!email || !email.includes('@')) {\n        const templateEmail = msg.watsonTemplateEmailInvalido || msg.watsonTemplate;\n        if (!templateEmail) return [null, null];\n        msg.ttsText = templateEmail;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    msg.topic = \"SELECT u.id, u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id WHERE lower(trim(u.email)) = lower(trim('\" + email + \"')) ORDER BY o.data_ofensiva DESC LIMIT 1\";\n    return [msg, null];\n}\n\nif (!usuarioPadraoId) {\n    const templateSemUsuario = msg.watsonTemplateSemUsuario || msg.watsonTemplate;\n    if (!templateSemUsuario) return [null, null];\n    msg.ttsText = templateSemUsuario;\n    msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n    return [null, msg];\n}\n\nif (acao === 'consultar_status' || acao === 'consultar_perfil' || acao === 'perfil' || acao === 'usuario') {\n    msg.queryType = 'consultar_status';\n    msg.topic = \"SELECT u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_atuais, COALESCE(o.progresso_diario, 0) AS progresso_diario, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_missoes' || acao === 'missoes') {\n    const tipoMissao = valorPermitido(entidades.tipo_missao || '', ['diaria', 'diária', 'semanal', 'sustentavel', 'sustentável']);\n    const tipoNormalizado = tipoMissao.replace('á', 'a').replace('é', 'e');\n    msg.queryType = 'consultar_missoes';\n    msg.topic = \"SELECT m.id, m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + usuarioPadraoId + \"' WHERE m.ativa = 1\" + (tipoNormalizado ? \" AND m.tipo = '\" + tipoNormalizado + \"'\" : \"\") + \" ORDER BY m.recompensa_xp\";\n} else if (acao === 'concluir_missao') {\n    const missaoId = extrairMissao(userDefined.missao_escolhida || entidades.missao_app || userDefined.missao_escolhida_literal || textoUsuario);\n    msg.queryType = 'concluir_missao';\n    if (!missaoId) {\n        const templateMissao = msg.watsonTemplateMissaoNaoInformada || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateMissao) return [null, null];\n        msg.ttsText = templateMissao;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n    msg.topic = \"SELECT u.id AS usuario_id, u.xp AS xp_usuario, u.moedas AS moedas_usuario, m.id AS missao_id, m.titulo AS missao_titulo, m.descricao, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM usuarios u JOIN missoes m LEFT JOIN missoes_usuario mu ON mu.usuario_id = u.id AND mu.missao_id = m.id WHERE u.id = '\" + usuarioPadraoId + \"' AND m.id = '\" + sqlTexto(missaoId) + \"' AND m.ativa = 1 LIMIT 1\";\n} else if (acao === 'consultar_recompensas' || acao === 'recompensas') {\n    const tipoRecompensa = valorPermitido(entidades.recompensa_tipo || '', ['desconto', 'item_exclusivo', 'pontos']);\n    msg.queryType = 'consultar_recompensas';\n    msg.topic = \"SELECT r.id AS recompensa_id, r.nome, r.tipo, r.custo, r.descricao, u.moedas AS moedas_usuario, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM recompensas r CROSS JOIN usuarios u LEFT JOIN recompensas_usuario ru ON ru.recompensa_id = r.id AND ru.usuario_id = u.id WHERE r.ativa = 1 AND u.id = '\" + usuarioPadraoId + \"'\" + (tipoRecompensa ? \" AND r.tipo = '\" + tipoRecompensa + \"'\" : \"\") + \" ORDER BY r.custo, r.nome\";\n} else if (acao === 'resgatar_recompensa') {\n    const recompensaId = extrairRecompensa(userDefined.recompensa_escolhida || entidades.recompensa_app || userDefined.recompensa_escolhida_literal || textoUsuario, userDefined.recompensa_tipo || entidades.recompensa_tipo);\n    msg.queryType = 'resgatar_recompensa';\n    if (!recompensaId) {\n        const templateRecompensa = msg.watsonTemplateRecompensaNaoInformada || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateRecompensa) return [null, null];\n        msg.ttsText = templateRecompensa;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, r.id AS recompensa_id, r.nome AS recompensa_nome, r.tipo AS recompensa_tipo, r.custo AS recompensa_custo, r.descricao AS recompensa_descricao, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM usuarios u JOIN recompensas r LEFT JOIN recompensas_usuario ru ON ru.usuario_id = u.id AND ru.recompensa_id = r.id WHERE u.id = '\" + usuarioPadraoId + \"' AND r.id = '\" + sqlTexto(recompensaId) + \"' AND r.ativa = 1 LIMIT 1\";\n} else if (acao === 'equipar_item' || acao === 'resgatar_item') {\n    const itemAvatar = normalizarItemAvatar(userDefined.item_escolhido || entidades.item_avatar) || extrairItemAvatar(textoUsuario);\n    msg.queryType = acao;\n    msg.itemAvatarBuscado = itemAvatar;\n\n    if (!itemAvatar) {\n        const templateItemNaoInformado = msg.watsonTemplateItemNaoInformado || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateItemNaoInformado) return [null, null];\n        msg.ttsText = templateItemNaoInformado;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n\n    const itemSql = sqlTexto(itemAvatar);\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, a.nome AS avatar_nome, ia.id AS item_avatar_id, ia.nome AS item_nome, ia.preco AS preco_item, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' AND lower(ia.nome) = lower('\" + itemSql + \"') LIMIT 1\";\n} else if (acao === 'interagir_avatar') {\n    msg.queryType = 'interagir_avatar';\n    msg.topic = \"SELECT u.id AS usuario_id, u.nome AS nome_usuario, u.xp AS xp_usuario, u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, m.id AS missao_id, m.titulo AS missao_titulo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN missoes m LEFT JOIN missoes_usuario mu ON mu.usuario_id = u.id AND mu.missao_id = m.id WHERE u.id = '\" + usuarioPadraoId + \"' AND m.id = 'missao-interagir-avatar' LIMIT 1\";\n} else if (acao === 'consultar_inventario' || acao === 'inventario' || acao === 'ver_inventario') {\n    msg.queryType = 'consultar_inventario';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, 1 AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN inventario_usuario iu ON iu.usuario_id = u.id JOIN itens_avatar ia ON ia.id = iu.item_avatar_id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY equipado DESC, ia.nome\";\n} else if (acao === 'consultar_loja' || acao === 'consultar_avatar' || acao === 'personalizar_avatar' || acao === 'consultar_itens') {\n    const tipoItem = valorPermitido(entidades.item_avatar || '', ['acessorio', 'roupa', 'skin']);\n    msg.queryType = acao === 'consultar_loja' ? 'consultar_loja' : 'consultar_avatar';\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id CROSS JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"'\" + (tipoItem ? \" AND ia.tipo = '\" + tipoItem + \"'\" : \"\") + \" ORDER BY adquirido DESC, equipado DESC, ia.preco, ia.nome\";\n} else if (acao === 'consultar_ofensiva' || acao === 'streak_foguinho' || acao === 'ofensiva') {\n    msg.queryType = 'consultar_ofensiva';\n    msg.topic = \"SELECT u.nome, u.nivel, u.xp, u.moedas, o.dias_atuais, o.progresso_diario, o.data_ofensiva, o.concluida, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + usuarioPadraoId + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_dicas' || acao === 'dicas_sustentabilidade' || acao === 'consultar_acoes') {\n    const categoria = valorPermitido(entidades.acao_sustentavel || '', ['economizar_agua', 'economizar_energia', 'plantar', 'reciclar']);\n    msg.queryType = 'consultar_dicas';\n    msg.topic = \"SELECT a.id AS acao_sustentavel_id, a.titulo, a.categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada FROM acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.acao_sustentavel_id = a.id AND au.usuario_id = '\" + usuarioPadraoId + \"'\" + (categoria ? \" WHERE a.categoria = '\" + categoria + \"'\" : \"\") + \" GROUP BY a.id ORDER BY a.valor_xp DESC, a.titulo\";\n} else if (acao === 'registrar_acao_sustentavel') {\n    const acaoSustentavelId = extrairAcaoSustentavel(userDefined.acao_sustentavel || entidades.acao_sustentavel || userDefined.acao_sustentavel_literal || textoUsuario, userDefined.categoria_acao);\n    msg.queryType = 'registrar_acao_sustentavel';\n    if (!acaoSustentavelId) {\n        const templateAcao = msg.watsonTemplateAcaoNaoInformada || msg.watsonTemplateSemResultado || msg.watsonTemplate;\n        if (!templateAcao) return [null, null];\n        msg.ttsText = templateAcao;\n        msg.payload = { chatId: chatId, type: 'message', content: msg.ttsText };\n        return [null, msg];\n    }\n    msg.topic = \"SELECT u.id AS usuario_id, u.xp AS xp_usuario, u.moedas AS moedas_usuario, a.id AS acao_sustentavel_id, a.titulo AS acao_titulo, a.categoria AS acao_categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada_hoje FROM usuarios u JOIN acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.usuario_id = u.id AND au.acao_sustentavel_id = a.id AND date(au.criado_em) = date('now') WHERE u.id = '\" + usuarioPadraoId + \"' AND a.id = '\" + sqlTexto(acaoSustentavelId) + \"' LIMIT 1\";\n} else {\n    return [null, null];\n}\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1300,
+        "y": 140,
+        "wires": [
+            [
+                "node-sqlite"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-sqlite",
+        "type": "sqlite",
+        "z": "tab-soulia",
+        "mydb": "82e99d372c81a9bb",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Consultar BD",
+        "x": 1530,
+        "y": 80,
+        "wires": [
+            [
+                "node-formata-bd",
+                "node-debug-sqlite-raw"
+            ]
+        ]
+    },
+    {
+        "id": "node-formata-bd",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Formata Resposta BD",
+        "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst chatId = msg.chatId;\nconst tipo = msg.queryType || 'consulta';\nlet template = String(msg.watsonTemplate || '').trim();\n\nfunction simNao(valor) {\n    return Number(valor) === 1 ? 'sim' : 'nao';\n}\n\nfunction statusConclusao(valor) {\n    return Number(valor) === 1 ? 'concluida' : 'pendente';\n}\n\nfunction lista(linhas) {\n    return linhas.filter(Boolean).join('\\n');\n}\n\nfunction textoOuVazio(valor) {\n    return valor === undefined || valor === null ? '' : String(valor);\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction idSeguro(prefixo, valor) {\n    const base = String(valor || '')\n        .toLowerCase()\n        .replace(/[^a-z0-9]+/g, '-')\n        .replace(/^-+|-+$/g, '') || 'usuario';\n    return prefixo + base;\n}\n\nfunction nomePorEmail(email) {\n    const local = String(email || '').split('@')[0] || 'Usuario';\n    const limpo = local.replace(/[._-]+/g, ' ').trim() || 'Usuario';\n    return limpo.charAt(0).toUpperCase() + limpo.slice(1);\n}\n\nfunction renderizarTextoFinal(template, vars) {\n    const texto = renderizarTemplate(template, vars);\n    if (!texto) return null;\n    msg.templateVars = vars;\n    msg.watsonMetadata = msg.watsonMetadata || {};\n    msg.ttsText = texto;\n    msg.payload = { chatId: chatId, type: 'message', content: texto };\n    return msg;\n}\n\nfunction renderizarTemplate(template, vars) {\n    return String(template || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, nome) {\n        return textoOuVazio(vars[nome]);\n    }).trim();\n}\n\nfunction renderizarLista(linhas, itemTemplate) {\n    if (!itemTemplate) return JSON.stringify(linhas);\n    return lista(linhas.map(function(linha) {\n        return renderizarTemplate(itemTemplate, linha);\n    }));\n}\n\nconst vars = {};\nvars.item_nome = msg.itemAvatarBuscado || '';\n\nfunction enviarSqlMutacao(queryType, topic) {\n    msg.queryType = queryType;\n    msg.topic = topic;\n    return [null, msg];\n}\n\nfunction atualizarOfensiva(queryType, usuarioId, pontos) {\n    return enviarSqlMutacao(queryType, \"INSERT INTO ofensivas_usuario (id, usuario_id, dias_atuais, progresso_diario, data_ofensiva, concluida) VALUES ('ofensiva-\" + sqlTexto(usuarioId) + \"-' || date('now'), '\" + sqlTexto(usuarioId) + \"', 1, \" + Number(pontos || 0) + \", date('now'), CASE WHEN \" + Number(pontos || 0) + \" >= 100 THEN 1 ELSE 0 END) ON CONFLICT(usuario_id, data_ofensiva) DO UPDATE SET progresso_diario = ofensivas_usuario.progresso_diario + \" + Number(pontos || 0) + \", concluida = CASE WHEN ofensivas_usuario.progresso_diario + \" + Number(pontos || 0) + \" >= 100 THEN 1 ELSE ofensivas_usuario.concluida END\");\n}\n\nfunction finalizarMutacaoGenerica(templateName) {\n    const dados = msg.mutacaoGenerica || {};\n    const finalTemplate = String(dados.template || templateName || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, dados.vars || dados || {});\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nfunction finalizarMutacaoAvatar() {\n    const dados = msg.mutacaoAvatar || {};\n    const finalVars = Object.assign({}, dados.vars || {});\n    const finalTemplate = String(dados.template || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, finalVars);\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'cadastrar_usuario_inserir') {\n    const dados = msg.cadastroUsuario || {};\n    return enviarSqlMutacao('cadastrar_usuario_avatar', \"INSERT INTO avatares (id, usuario_id, nome, humor, nivel_relacionamento, criado_em) VALUES ('\" + sqlTexto(dados.avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', 'SoulAI', 'feliz', 1, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'cadastrar_usuario_avatar') {\n    const dados = msg.cadastroUsuario || {};\n    flow.set('usuario_id:' + chatId, dados.usuario_id);\n    flow.set('usuario_nome:' + chatId, dados.nome_usuario);\n    flow.set('cadastro_pendente:' + chatId, false);\n    const finalVars = {\n        usuario_id: dados.usuario_id,\n        nome_usuario: dados.nome_usuario,\n        email_usuario: dados.email_usuario,\n        nivel_usuario: 1,\n        xp_usuario: 0,\n        moedas_usuario: 20,\n        avatar_nome: 'SoulAI'\n    };\n    const finalTemplate = String(msg.watsonTemplateCadastroSucesso || msg.watsonTemplate || '').trim();\n    const finalMsg = renderizarTextoFinal(finalTemplate, finalVars);\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'interagir_avatar_atualizar_avatar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('interagir_avatar_salvar_missao', \"INSERT INTO missoes_usuario (id, usuario_id, missao_id, progresso, concluida, concluida_em) VALUES ('missao-avatar-\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', 'missao-interagir-avatar', 100, 1, CURRENT_TIMESTAMP) ON CONFLICT(usuario_id, missao_id) DO UPDATE SET progresso = 100, concluida = 1, concluida_em = COALESCE(missoes_usuario.concluida_em, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'interagir_avatar_salvar_missao') {\n    const dados = msg.mutacaoAvatar || {};\n    if (Number(dados.xp_ganho || 0) > 0 || Number(dados.moedas_ganhas || 0) > 0) {\n        return enviarSqlMutacao('interagir_avatar_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(dados.xp_ganho || 0) + \", moedas = moedas + \" + Number(dados.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(dados.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n    }\n    return enviarSqlMutacao('interagir_avatar_atualizar_ofensiva', \"SELECT 1\");\n}\n\nif (tipo === 'interagir_avatar_pontuar_usuario') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('interagir_avatar_atualizar_ofensiva', \"INSERT INTO ofensivas_usuario (id, usuario_id, dias_atuais, progresso_diario, data_ofensiva, concluida) VALUES ('ofensiva-\" + sqlTexto(dados.usuario_id) + \"-' || date('now'), '\" + sqlTexto(dados.usuario_id) + \"', 1, \" + Number(dados.foguinho_ganho || 0) + \", date('now'), 0) ON CONFLICT(usuario_id, data_ofensiva) DO UPDATE SET progresso_diario = ofensivas_usuario.progresso_diario + \" + Number(dados.foguinho_ganho || 0) + \", concluida = CASE WHEN ofensivas_usuario.progresso_diario + \" + Number(dados.foguinho_ganho || 0) + \" >= 100 THEN 1 ELSE ofensivas_usuario.concluida END\");\n}\n\nif (tipo === 'interagir_avatar_atualizar_ofensiva') {\n    const dados = msg.mutacaoAvatar || {};\n    const finalMsg = renderizarTextoFinal(String(dados.template || msg.watsonTemplate || '').trim(), dados.vars || {});\n    return finalMsg ? [finalMsg, null] : null;\n}\n\nif (tipo === 'resgatar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('resgatar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'resgatar_item_inserir') {\n    return finalizarMutacaoAvatar();\n}\n\nif (tipo === 'equipar_item_debitar') {\n    const dados = msg.mutacaoAvatar || {};\n    return enviarSqlMutacao('equipar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.item_avatar_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'equipar_item_inserir' || tipo === 'equipar_item_desequipar') {\n    const dados = msg.mutacaoAvatar || {};\n    if (tipo === 'equipar_item_inserir') {\n        return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n    }\n    return enviarSqlMutacao('equipar_item_finalizar', \"UPDATE inventario_usuario SET equipado = 1 WHERE usuario_id = '\" + sqlTexto(dados.usuario_id) + \"' AND item_avatar_id = '\" + sqlTexto(dados.item_avatar_id) + \"'\");\n}\n\nif (tipo === 'equipar_item_finalizar') {\n    return finalizarMutacaoAvatar();\n}\n\nif (tipo === 'concluir_missao_salvar') {\n    const dados = msg.mutacaoGenerica || {};\n    if (Number(dados.xp_ganho || 0) > 0 || Number(dados.moedas_ganhas || 0) > 0) {\n        return enviarSqlMutacao('concluir_missao_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(dados.xp_ganho || 0) + \", moedas = moedas + \" + Number(dados.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(dados.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n    }\n    return finalizarMutacaoGenerica(msg.watsonTemplateMissaoJaConcluida);\n}\n\nif (tipo === 'concluir_missao_pontuar_usuario') {\n    const dados = msg.mutacaoGenerica || {};\n    return atualizarOfensiva('concluir_missao_atualizar_ofensiva', dados.usuario_id, dados.foguinho_ganho);\n}\n\nif (tipo === 'concluir_missao_atualizar_ofensiva') {\n    return finalizarMutacaoGenerica(msg.watsonTemplate);\n}\n\nif (tipo === 'resgatar_recompensa_debitar') {\n    const dados = msg.mutacaoGenerica || {};\n    return enviarSqlMutacao('resgatar_recompensa_inserir', \"INSERT OR IGNORE INTO recompensas_usuario (id, usuario_id, recompensa_id, resgatada_em) VALUES ('recompensa-\" + sqlTexto(dados.usuario_id) + \"-\" + sqlTexto(dados.recompensa_id) + \"', '\" + sqlTexto(dados.usuario_id) + \"', '\" + sqlTexto(dados.recompensa_id) + \"', CURRENT_TIMESTAMP)\");\n}\n\nif (tipo === 'resgatar_recompensa_inserir') {\n    return finalizarMutacaoGenerica(msg.watsonTemplate);\n}\n\nif (tipo === 'registrar_acao_inserir') {\n    const dados = msg.mutacaoGenerica || {};\n    return enviarSqlMutacao('registrar_acao_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(dados.xp_ganho || 0) + \", moedas = moedas + \" + Number(dados.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(dados.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(dados.usuario_id) + \"'\");\n}\n\nif (tipo === 'registrar_acao_pontuar_usuario') {\n    const dados = msg.mutacaoGenerica || {};\n    return atualizarOfensiva('registrar_acao_atualizar_ofensiva', dados.usuario_id, dados.foguinho_ganho);\n}\n\nif (tipo === 'registrar_acao_atualizar_ofensiva') {\n    return finalizarMutacaoGenerica(msg.watsonTemplate);\n}\n\nif (tipo === 'cadastrar_usuario') {\n    vars.email_usuario = msg.emailInformado || '';\n\n    if (rows.length) {\n        const existente = rows[0];\n        vars.nome_usuario = existente.nome || '';\n        vars.email_usuario = existente.email || vars.email_usuario;\n        template = String(msg.watsonTemplateEmailJaCadastrado || msg.watsonTemplateSemResultado || template || '').trim();\n    } else {\n        const email = msg.emailInformado || '';\n        const usuarioId = idSeguro('usuario-', email);\n        const avatarId = idSeguro('avatar-', email);\n        const nomeUsuario = nomePorEmail(email);\n        msg.cadastroUsuario = {\n            usuario_id: usuarioId,\n            avatar_id: avatarId,\n            nome_usuario: nomeUsuario,\n            email_usuario: email\n        };\n        return enviarSqlMutacao('cadastrar_usuario_inserir', \"INSERT INTO usuarios (id, nome, email, senha_hash, nivel, xp, moedas, criado_em) VALUES ('\" + sqlTexto(usuarioId) + \"', '\" + sqlTexto(nomeUsuario) + \"', '\" + sqlTexto(email) + \"', 'hash_telegram_cadastro', 1, 0, 20, CURRENT_TIMESTAMP)\");\n    }\n} else if (!rows.length) {\n    vars.resultado = '[]';\n    vars.email_informado = msg.emailInformado || '';\n    template = String(msg.watsonTemplateSemResultado || template || '').trim();\n} else if (tipo === 'identificar_usuario') {\n    const usuario = rows[0];\n    flow.set('usuario_id:' + chatId, usuario.id);\n    flow.set('usuario_nome:' + chatId, usuario.nome);\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n} else if (tipo === 'consultar_status') {\n    const usuario = rows[0];\n    vars.nome_usuario = usuario.nome;\n    vars.email_usuario = usuario.email;\n    vars.nivel_usuario = usuario.nivel;\n    vars.xp_usuario = usuario.xp;\n    vars.moedas_usuario = usuario.moedas;\n    vars.avatar_nome = usuario.avatar_nome || '';\n    vars.avatar_humor = usuario.humor || '';\n    vars.nivel_relacionamento = usuario.nivel_relacionamento || '';\n    vars.dias_foguinho = usuario.dias_atuais || 0;\n    vars.progresso_foguinho = usuario.progresso_diario || 0;\n    vars.pontos_acoes = usuario.pontos_acoes || 0;\n    vars.moedas_acoes = usuario.moedas_acoes || 0;\n    vars.foguinho_acoes = usuario.foguinho_acoes || 0;\n} else if (tipo === 'consultar_missoes') {\n    const missoes = rows.map(function(missao) {\n        return Object.assign({}, missao, {\n            progresso: missao.progresso || 0,\n            status_missao: statusConclusao(missao.concluida)\n        });\n    });\n    vars.missoes = renderizarLista(missoes, msg.watsonTemplateItemMissao);\n    vars.total_missoes = rows.length;\n} else if (tipo === 'concluir_missao') {\n    const row = rows[0];\n    const jaConcluida = Number(row.concluida) === 1;\n    const xpGanho = jaConcluida ? 0 : Number(row.recompensa_xp || 0);\n    const moedasGanhas = jaConcluida ? 0 : Number(row.recompensa_moedas || 0);\n    const foguinhoGanho = jaConcluida ? 0 : Number(row.pontos_ofensiva || 0);\n    vars.usuario_id = row.usuario_id;\n    vars.missao_id = row.missao_id;\n    vars.missao_titulo = row.missao_titulo;\n    vars.xp_ganho = xpGanho;\n    vars.moedas_ganhas = moedasGanhas;\n    vars.foguinho_ganho = foguinhoGanho;\n    vars.xp_usuario = Number(row.xp_usuario || 0) + xpGanho;\n    vars.moedas_usuario = Number(row.moedas_usuario || 0) + moedasGanhas;\n    if (jaConcluida) {\n        template = String(msg.watsonTemplateMissaoJaConcluida || template || '').trim();\n    } else {\n        msg.mutacaoGenerica = Object.assign({}, vars, { vars: Object.assign({}, vars), template: template });\n        return enviarSqlMutacao('concluir_missao_salvar', \"INSERT INTO missoes_usuario (id, usuario_id, missao_id, progresso, concluida, concluida_em) VALUES ('missao-\" + sqlTexto(row.usuario_id) + \"-\" + sqlTexto(row.missao_id) + \"', '\" + sqlTexto(row.usuario_id) + \"', '\" + sqlTexto(row.missao_id) + \"', 100, 1, CURRENT_TIMESTAMP) ON CONFLICT(usuario_id, missao_id) DO UPDATE SET progresso = 100, concluida = 1, concluida_em = COALESCE(missoes_usuario.concluida_em, CURRENT_TIMESTAMP)\");\n    }\n} else if (tipo === 'consultar_recompensas') {\n    vars.moedas_usuario = rows[0].moedas_usuario;\n    const recompensas = rows.map(function(recompensa) {\n        return Object.assign({}, recompensa, {\n            resgatada_texto: simNao(recompensa.resgatada)\n        });\n    });\n    vars.recompensas = renderizarLista(recompensas, msg.watsonTemplateItemRecompensa);\n} else if (tipo === 'resgatar_recompensa') {\n    const row = rows[0];\n    const saldo = Number(row.moedas_usuario || 0);\n    const custo = Number(row.recompensa_custo || 0);\n    vars.usuario_id = row.usuario_id;\n    vars.recompensa_id = row.recompensa_id;\n    vars.recompensa_nome = row.recompensa_nome;\n    vars.recompensa_tipo = row.recompensa_tipo;\n    vars.recompensa_custo = custo;\n    vars.recompensa_descricao = row.recompensa_descricao;\n    vars.moedas_usuario = saldo - custo;\n    if (Number(row.resgatada) === 1) {\n        vars.moedas_usuario = saldo;\n        template = String(msg.watsonTemplateRecompensaJaResgatada || template || '').trim();\n    } else if (saldo < custo) {\n        vars.moedas_usuario = saldo;\n        template = String(msg.watsonTemplateSaldoInsuficiente || msg.watsonTemplateSemResultado || template || '').trim();\n    } else {\n        msg.mutacaoGenerica = Object.assign({}, vars, { vars: Object.assign({}, vars), template: template });\n        return enviarSqlMutacao('resgatar_recompensa_debitar', \"UPDATE usuarios SET moedas = moedas - \" + custo + \" WHERE id = '\" + sqlTexto(row.usuario_id) + \"' AND moedas >= \" + custo);\n    }\n} else if (tipo === 'equipar_item' || tipo === 'resgatar_item') {\n    const item = rows[0];\n    vars.usuario_id = item.usuario_id;\n    vars.moedas_usuario = item.moedas_usuario;\n    vars.avatar_nome = item.avatar_nome || '';\n    vars.item_nome = item.item_nome || msg.itemAvatarBuscado || '';\n    vars.preco_item = item.preco_item || 0;\n    vars.adquirido_texto = simNao(item.adquirido);\n    vars.equipado_texto = simNao(item.equipado);\n\n    const adquirido = Number(item.adquirido) === 1;\n    const saldo = Number(item.moedas_usuario || 0);\n    const preco = Number(item.preco_item || 0);\n\n    if (!adquirido && saldo < preco) {\n        template = String(msg.watsonTemplateSaldoInsuficiente || msg.watsonTemplateSemResultado || template || '').trim();\n    } else if (tipo === 'resgatar_item' && adquirido) {\n        template = String(msg.watsonTemplateItemJaAdquirido || template || '').trim();\n    } else {\n        if (!adquirido) vars.moedas_usuario = saldo - preco;\n        msg.mutacaoAvatar = {\n            usuario_id: item.usuario_id,\n            item_avatar_id: item.item_avatar_id,\n            vars: Object.assign({}, vars),\n            template: template\n        };\n\n        if (!adquirido) {\n            return enviarSqlMutacao(\n                tipo === 'resgatar_item' ? 'resgatar_item_debitar' : 'equipar_item_debitar',\n                \"UPDATE usuarios SET moedas = moedas - \" + preco + \" WHERE id = '\" + sqlTexto(item.usuario_id) + \"' AND moedas >= \" + preco\n            );\n        }\n\n        if (tipo === 'equipar_item') {\n            return enviarSqlMutacao('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(item.usuario_id) + \"'\");\n        }\n    }\n} else if (tipo === 'interagir_avatar') {\n    const row = rows[0];\n    const jaConcluida = Number(row.concluida) === 1;\n    const xpGanho = jaConcluida ? 0 : Number(row.recompensa_xp || 0);\n    const moedasGanhas = jaConcluida ? 0 : Number(row.recompensa_moedas || 0);\n    const foguinhoGanho = jaConcluida ? 0 : Number(row.pontos_ofensiva || 0);\n    const novoNivelRelacionamento = Number(row.nivel_relacionamento || 1) + 1;\n\n    vars.usuario_id = row.usuario_id;\n    vars.nome_usuario = row.nome_usuario || '';\n    vars.avatar_nome = row.avatar_nome || 'SoulAI';\n    vars.avatar_humor = 'feliz';\n    vars.nivel_relacionamento = novoNivelRelacionamento;\n    vars.missao_avatar = row.missao_titulo || 'Interagir com o avatar';\n    vars.xp_ganho = xpGanho;\n    vars.moedas_ganhas = moedasGanhas;\n    vars.foguinho_ganho = foguinhoGanho;\n    vars.xp_usuario = Number(row.xp_usuario || 0) + xpGanho;\n    vars.moedas_usuario = Number(row.moedas_usuario || 0) + moedasGanhas;\n    vars.mensagem_missao_avatar = jaConcluida ? 'A missão do avatar já estava concluída, então mantive seus pontos sem duplicar recompensa.' : 'Missão do avatar concluída com sucesso.';\n\n    msg.mutacaoAvatar = {\n        usuario_id: row.usuario_id,\n        xp_ganho: xpGanho,\n        moedas_ganhas: moedasGanhas,\n        foguinho_ganho: foguinhoGanho,\n        vars: Object.assign({}, vars),\n        template: template\n    };\n\n    return enviarSqlMutacao('interagir_avatar_atualizar_avatar', \"UPDATE avatares SET humor = 'feliz', nivel_relacionamento = nivel_relacionamento + 1 WHERE usuario_id = '\" + sqlTexto(row.usuario_id) + \"'\");\n} else if (tipo === 'consultar_inventario') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.inventario = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    vars.itens_comprados = vars.inventario;\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : 'Nenhum';\n} else if (tipo === 'consultar_loja' || tipo === 'consultar_avatar') {\n    const base = rows[0];\n    vars.moedas_usuario = base.moedas_usuario;\n    vars.avatar_nome = base.avatar_nome;\n    vars.avatar_humor = base.humor;\n    vars.nivel_relacionamento = base.nivel_relacionamento;\n    const itens = rows.map(function(item) {\n        return Object.assign({}, item, {\n            adquirido_texto: simNao(item.adquirido),\n            equipado_texto: simNao(item.equipado)\n        });\n    });\n    vars.itens_avatar = renderizarLista(itens, msg.watsonTemplateItemAvatar);\n    const equipado = rows.find(function(item) { return Number(item.equipado) === 1; });\n    vars.item_equipado = equipado ? equipado.nome : '';\n} else if (tipo === 'consultar_ofensiva') {\n    const ofensiva = rows[0];\n    vars.nome_usuario = ofensiva.nome;\n    vars.nivel_usuario = ofensiva.nivel;\n    vars.xp_usuario = ofensiva.xp;\n    vars.moedas_usuario = ofensiva.moedas;\n    vars.dias_foguinho = ofensiva.dias_atuais || 0;\n    vars.progresso_foguinho = ofensiva.progresso_diario || 0;\n    vars.data_foguinho = ofensiva.data_ofensiva || '';\n    vars.foguinho_concluido = simNao(ofensiva.concluida);\n    vars.pontos_acoes = ofensiva.pontos_acoes || 0;\n    vars.moedas_acoes = ofensiva.moedas_acoes || 0;\n    vars.foguinho_acoes = ofensiva.foguinho_acoes || 0;\n} else if (tipo === 'consultar_dicas') {\n    const acoes = rows.map(function(acao) {\n        return Object.assign({}, acao, {\n            categoria: String(acao.categoria || '').replace(/_/g, ' '),\n            realizada_texto: simNao(acao.realizada)\n        });\n    });\n    vars.acoes_sustentaveis = renderizarLista(acoes, msg.watsonTemplateItemAcao);\n} else if (tipo === 'registrar_acao_sustentavel') {\n    const row = rows[0];\n    const jaRegistrada = Number(row.realizada_hoje) === 1;\n    const xpGanho = jaRegistrada ? 0 : Number(row.valor_xp || 0);\n    const moedasGanhas = jaRegistrada ? 0 : Number(row.valor_moedas || 0);\n    const foguinhoGanho = jaRegistrada ? 0 : Number(row.valor_ofensiva || 0);\n    vars.usuario_id = row.usuario_id;\n    vars.acao_sustentavel_id = row.acao_sustentavel_id;\n    vars.acao_titulo = row.acao_titulo;\n    vars.acao_categoria = String(row.acao_categoria || '').replace(/_/g, ' ');\n    vars.xp_ganho = xpGanho;\n    vars.moedas_ganhas = moedasGanhas;\n    vars.foguinho_ganho = foguinhoGanho;\n    vars.xp_usuario = Number(row.xp_usuario || 0) + xpGanho;\n    vars.moedas_usuario = Number(row.moedas_usuario || 0) + moedasGanhas;\n    if (jaRegistrada) {\n        template = String(msg.watsonTemplateAcaoJaRegistrada || template || '').trim();\n    } else {\n        msg.mutacaoGenerica = Object.assign({}, vars, { vars: Object.assign({}, vars), template: template });\n        return enviarSqlMutacao('registrar_acao_inserir', \"INSERT INTO acoes_usuario (id, usuario_id, acao_sustentavel_id, tipo_acao, xp_ganho, moedas_ganhas, ofensiva_ganha, criado_em) VALUES ('acao-\" + sqlTexto(row.usuario_id) + \"-\" + sqlTexto(row.acao_sustentavel_id) + \"-' || strftime('%Y%m%d%H%M%S','now'), '\" + sqlTexto(row.usuario_id) + \"', '\" + sqlTexto(row.acao_sustentavel_id) + \"', '\" + sqlTexto(row.acao_categoria) + \"', \" + xpGanho + \", \" + moedasGanhas + \", \" + foguinhoGanho + \", CURRENT_TIMESTAMP)\");\n    }\n}\n\nif (!template) return null;\n\nconst texto = renderizarTemplate(template, vars);\nif (!texto) return null;\n\nmsg.templateVars = vars;\nmsg.watsonMetadata = msg.watsonMetadata || {};\nmsg.ttsText = texto;\nmsg.payload = { chatId: chatId, type: 'message', content: texto };\nreturn msg;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1760,
+        "y": 80,
+        "wires": [
+            [
+                "node-prepara-tts"
+            ],
+            [
+                "node-sqlite"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-tts",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara TTS",
+        "func": "var texto = msg.ttsText;\nif (!texto) {\n    if (typeof msg.payload === 'string') {\n        texto = msg.payload;\n    } else if (msg.payload && msg.payload.content) {\n        texto = msg.payload.content;\n    }\n}\n\ntexto = String(texto || '').trim();\nif (!texto) return [null, null, null];\n\nif (msg.canal === 'webchat') {\n    const respostaWeb = {\n        sessionId: msg.webchatSessionId || msg.chatId,\n        reply: texto,\n        text: texto,\n        metadata: msg.watsonMetadata || {},\n        variables: msg.templateVars || {}\n    };\n    return [null, null, Object.assign({}, msg, { payload: respostaWeb })];\n}\n\nconst payloadTexto = (msg.payload && typeof msg.payload === 'object' && msg.payload.chatId)\n    ? msg.payload\n    : { chatId: msg.chatId, type: 'message', content: texto };\n\nconst msgTexto = Object.assign({}, msg, { payload: payloadTexto });\nconst msgTts = Object.assign({}, msg, {\n    payload: texto,\n    payloadParaTelegram: payloadTexto\n});\n\nreturn [msgTexto, msgTts, null];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1990,
+        "y": 140,
+        "wires": [
+            [
+                "node-telegram-out-texto",
+                "node-debug-out-texto"
+            ],
+            [
+                "node-tts"
+            ],
+            [
+                "node-webchat-http-response"
+            ]
+        ]
+    },
+    {
+        "id": "node-tts",
+        "type": "watson-text-to-speech",
+        "z": "tab-soulia",
+        "name": "Text to Speech",
+        "lang": "pt-BR",
+        "langhidden": "pt-BR",
+        "langcustom": "NoCustomisationSetting",
+        "langcustomhidden": "",
+        "voice": "pt-BR_IsabelaV3Voice",
+        "voicehidden": "pt-BR_IsabelaV3Voice",
+        "format": "audio/ogg;codecs=opus",
+        "password": "",
+        "apikey": "${WATSON_TTS_APIKEY}",
+        "payload-response": false,
+        "service-endpoint": "${WATSON_TTS_URL}",
+        "x": 2200,
+        "y": 140,
+        "wires": [
+            [
+                "8d4ba568abbecf2f"
+            ]
+        ]
+    },
+    {
+        "id": "node-monta-saida-telegram",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Monta Saida Telegram",
+        "func": "const chatId = msg.chatId; // buffer ogg gerado pelo TTS\nconst payloadTexto = msg.payloadParaTelegram; // objeto {chatId, type, content}\n\n// Mensagem de texto para a saida 1\nconst msgTexto = {\n    chatId: chatId,\n    type: 'message',\n    content: (payloadTexto && payloadTexto.content) ? payloadTexto.content : String(payloadTexto || '')\n};\n\nreturn Object.assign({}, msg, { payload: msgTexto });",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2440,
+        "y": 100,
+        "wires": [
+            [
+                "node-telegram-out-texto",
+                "node-debug-out-texto"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "node-telegram-out-texto",
+        "type": "telegram sender",
+        "z": "tab-soulia",
+        "name": "Enviar Texto Telegram",
+        "bot": "31ad23b9650350d0",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 2720,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "node-telegram-out-audio",
+        "type": "telegram sender",
+        "z": "tab-soulia",
+        "name": "Enviar Audio Telegram",
+        "bot": "31ad23b9650350d0",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 2760,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "node-catch-erros",
+        "type": "catch",
+        "z": "tab-soulia",
+        "name": "Capturar Erros",
+        "scope": null,
+        "uncaught": false,
+        "x": 180,
+        "y": 440,
+        "wires": [
+            [
+                "node-erro-amigavel",
+                "600ba62635a1805d"
+            ]
+        ]
+    },
+    {
+        "id": "node-erro-amigavel",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Mensagem de Erro Amigavel",
+        "func": "if (msg.errorHandled) return null;\nmsg.errorHandled = true;\n\nconst erro = msg.error || {};\nconst partes = [];\n\nif (erro.message) partes.push('message=' + erro.message);\nif (erro.source) {\n    partes.push('source=' + [erro.source.id, erro.source.type, erro.source.name].filter(Boolean).join('/'));\n}\nif (erro.stack) partes.push('stack=' + erro.stack);\n\ntry {\n    partes.push('error_json=' + JSON.stringify(erro));\n} catch (e) {\n    partes.push('error_raw=' + String(erro));\n}\n\nnode.warn(partes.length ? partes.join(' | ') : 'Erro capturado no fluxo sem detalhes.');\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 440,
+        "wires": [
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-debug-telegram-in",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG entrada Telegram",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 350,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "node-debug-watson-req",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG request Watson",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 830,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "node-debug-watson-raw",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG retorno Watson bruto",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1270,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "node-debug-sqlite-raw",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG retorno SQLite",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1690,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "node-debug-out-texto",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG saida texto",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2710,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "node-debug-out-audio",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG saida audio",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2720,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "node-comment-overview",
+        "type": "comment",
+        "z": "tab-soulia",
+        "name": "SOULIA - Telegram + Watson V2 + SQLite + STT/TTS | Voz: Telegram OGA -> FFmpeg WAV 16k mono -> Watson STT",
+        "info": "",
+        "x": 520,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "600ba62635a1805d",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 36",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 390,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "8d4ba568abbecf2f",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 37",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2430,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "f24725617eb32c15",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Monta Saida Audio Telegram",
+        "func": "var chat_id = msg.chatId;\nvar audio_buffer = msg.speech;\n\nmsg.payload = {\n  chatId: chat_id,\n  type: 'voice',\n  content: audio_buffer\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2440,
+        "y": 200,
+        "wires": [
+            [
+                "node-telegram-out-audio",
+                "node-debug-out-audio"
+            ]
+        ]
+    },
+    {
+        "id": "637a065493eb5554",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 20",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 710,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "c6a6d819624bb6c8",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 21",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 950,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "node-baixa-audio-telegram",
+        "type": "http request",
+        "z": "tab-soulia",
+        "name": "Baixar Audio Telegram",
+        "method": "GET",
+        "ret": "bin",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 800,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-conversao-wav",
+                "debug-audio-binario"
+            ]
+        ]
+    },
+    {
+        "id": "node-salva-oga",
+        "type": "file",
+        "z": "tab-soulia",
+        "name": "Salvar OGA temporario",
+        "filename": "filename",
+        "filenameType": "msg",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 1030,
+        "y": 260,
+        "wires": [
+            [
+                "node-converte-wav"
+            ]
+        ]
+    },
+    {
+        "id": "node-converte-wav",
+        "type": "exec",
+        "z": "tab-soulia",
+        "command": "ffmpeg",
+        "addpay": "ffmpegArgs",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Converter OGA para WAV",
+        "x": 1270,
+        "y": 260,
+        "wires": [
+            [
+                "node-valida-conversao-wav"
+            ],
+            [
+                "debug-ffmpeg-stderr"
+            ],
+            [
+                "debug-ffmpeg-code"
+            ]
+        ]
+    },
+    {
+        "id": "node-le-wav",
+        "type": "file in",
+        "z": "tab-soulia",
+        "name": "Ler WAV convertido",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 1500,
+        "y": 260,
+        "wires": [
+            [
+                "node-prepara-audio-watson"
+            ]
+        ]
+    },
+    {
+        "id": "node-prepara-audio-watson",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Audio Watson WAV",
+        "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('WAV convertido vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.headers = {\n    \"Content-Type\": \"audio/wav\"\n};\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1730,
+        "y": 260,
+        "wires": [
+            [
+                "node-stt"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "debug-audio-binario",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG audio baixado binario",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1030,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "debug-ffmpeg-stderr",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG ffmpeg stderr",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1510,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "debug-ffmpeg-code",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "DEBUG ffmpeg codigo",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1510,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "node-prepara-conversao-wav",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Conversao WAV",
+        "func": "if (!Buffer.isBuffer(msg.payload) || msg.payload.length === 0) {\n    node.warn('Audio baixado vazio ou invalido.');\n    return [null, null];\n}\n\nmsg.filename = msg.audioInputPath;\nmsg.ffmpegArgs = '-nostdin -hide_banner -loglevel error -y -i \"' + msg.audioInputPath + '\" -ar 16000 -ac 1 \"' + msg.audioOutputPath + '\"';\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 260,
+        "wires": [
+            [
+                "node-salva-oga"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-valida-conversao-wav",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Valida Conversao WAV",
+        "func": "const rc = msg.rc || {};\nif (rc.code !== 0) {\n    const detalhes = rc.message ? ' Detalhes: ' + rc.message : '';\n    node.warn('Falha ao converter audio para WAV.' + detalhes);\n    return [null, null];\n}\n\nmsg.filename = msg.audioOutputPath;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1500,
+        "y": 260,
+        "wires": [
+            [
+                "node-le-wav"
+            ],
+            [
+                "node-prepara-tts"
+            ]
+        ]
+    },
+    {
+        "id": "node-http-telegram-ack",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "ACK Express",
+        "func": "msg.statusCode = 200;\nmsg.payload = { ok: true };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 210,
+        "y": 60,
+        "wires": [
+            [
+                "node-http-telegram-response"
+            ]
+        ]
+    },
+    {
+        "id": "node-http-telegram-response",
+        "type": "http response",
+        "z": "tab-soulia",
+        "name": "Responder Express",
+        "statusCode": "",
+        "headers": {},
+        "x": 450,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "node-watson-action-http-in",
+        "type": "http in",
+        "z": "tab-soulia",
+        "name": "Watson Action Webhook",
+        "url": "/watson/action",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 840,
+        "wires": [
+            [
+                "node-watson-action-entrada",
+                "5a3fcd861813699b"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-action-entrada",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Prepara Acao Watson Webchat",
+        "func": "let body = msg.payload || {};\nif (typeof body === 'string') {\n    try { body = JSON.parse(body); } catch (e) { body = { input: body, text: body }; }\n}\nconst params = Object.assign({}, body.context || {}, body.parameters || {}, body);\n\nfunction normalizarAcao(raw) {\n    return String(raw || '').toLowerCase().replace(/\\s+/g, '_');\n}\n\nfunction normalizarTexto(valor) {\n    return String(valor || '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/_/g, ' ')\n        .replace(/[^a-z0-9\\s]/g, ' ')\n        .replace(/\\s+/g, ' ')\n        .trim();\n}\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\n\nfunction extrairEmail(valor) {\n    const texto = String(valor || '').trim();\n    const match = texto.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/i);\n    return match ? match[0].toLowerCase() : '';\n}\n\nfunction renderTemplate(nome, vars) {\n    const template = String(params[nome] || '');\n    return template.replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, chave) {\n        const valor = vars && vars[chave] !== undefined && vars[chave] !== null ? vars[chave] : '';\n        return String(valor);\n    });\n}\n\nfunction responderErro(error, templateName, vars) {\n    const data = Object.assign({}, vars || {});\n    const outputText = renderTemplate(templateName, data);\n    msg.statusCode = 200;\n    msg.headers = { 'Content-Type': 'application/json' };\n    msg.payload = {\n        ok: false,\n        error,\n        acao,\n        variables: data,\n        context: data,\n        output_text: outputText,\n        output: { generic: [{ response_type: 'text', text: outputText }] },\n        session_id: sessionId\n    };\n    return [null, msg];\n}\n\nfunction extrairItemAvatar(valor) {\n    const normalizado = normalizarTexto(valor);\n    const itens = [\n        { nome: 'Fone futurista', termos: ['fone futurista', 'fone'] },\n        { nome: 'Mochila digital', termos: ['mochila digital', 'mochila', 'mochila sustentavel'] },\n        { nome: 'Oculos', termos: ['oculos', 'oculo'] },\n        { nome: 'Bone', termos: ['bone', 'chapeu'] },\n        { nome: 'Capa', termos: ['capa'] }\n    ];\n    for (const item of itens) {\n        if (item.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return item.nome;\n    }\n    return '';\n}\n\nfunction normalizarItemAvatar(valor) {\n    const mapa = {\n        bone: 'Bone',\n        chapeu: 'Bone',\n        oculos: 'Oculos',\n        oculo: 'Oculos',\n        capa: 'Capa',\n        fone: 'Fone futurista',\n        'fone futurista': 'Fone futurista',\n        mochila: 'Mochila digital',\n        'mochila digital': 'Mochila digital',\n        'mochila sustentavel': 'Mochila digital'\n    };\n    return mapa[normalizarTexto(valor)] || '';\n}\n\nfunction extrairMissao(valor) {\n    const normalizado = normalizarTexto(valor);\n    const missoes = [\n        { id: 'missao-conversar-soulai-hoje', termos: ['conversar com a soulai hoje', 'conversar soulai', 'conversar com soulai', 'conversei com a soulai', 'falei com a soulai', 'missao conversar', 'conversar'] },\n        { id: 'missao-interagir-avatar', termos: ['interagir com o avatar', 'interagir avatar', 'missao do avatar', 'avatar'] },\n        { id: 'missao-abrir-loja', termos: ['abrir a loja', 'abri a loja', 'loja', 'missao loja'] }\n    ];\n    for (const missao of missoes) {\n        if (missao.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return missao.id;\n    }\n    return '';\n}\n\nfunction extrairRecompensa(valor, tipo) {\n    const normalizado = normalizarTexto(valor || tipo);\n    const recompensas = [\n        { id: 'recompensa-pontos', termos: ['pacote de pontos soulai', 'pacote de pontos', 'pontos soulai', 'pontos'] },\n        { id: 'recompensa-item-exclusivo', termos: ['item exclusivo para avatar', 'item exclusivo', 'item especial', 'avatar'] },\n        { id: 'recompensa-desconto-conta-luz', termos: ['desconto na conta de luz', 'conta de luz', 'desconto', 'energia'] }\n    ];\n    for (const recompensa of recompensas) {\n        if (recompensa.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return recompensa.id;\n    }\n    return '';\n}\n\nfunction extrairAcaoSustentavel(valor, categoria) {\n    const normalizado = normalizarTexto(valor || categoria);\n    const acoes = [\n        { id: 'acao-economizar-agua', categoria: 'economizar_agua', termos: ['fechar a torneira', 'escovar os dentes', 'economizar agua', 'agua', 'torneira'] },\n        { id: 'acao-economizar-energia', categoria: 'economizar_energia', termos: ['apagar luzes', 'reduzir energia', 'economizar energia', 'energia', 'luz', 'conta de luz'] },\n        { id: 'acao-plantar', categoria: 'plantar', termos: ['plantar', 'cuidar de uma muda', 'muda', 'arvore', 'planta'] },\n        { id: 'acao-reciclar', categoria: 'reciclar', termos: ['separar lixo reciclavel', 'separar lixo', 'reciclar', 'reciclagem', 'lixo'] }\n    ];\n    for (const acao of acoes) {\n        if (normalizarTexto(categoria) === normalizarTexto(acao.categoria)) return acao.id;\n        if (acao.termos.some(function(termo) { return normalizado.indexOf(termo) >= 0; })) return acao.id;\n    }\n    return '';\n}\n\nconst acao = normalizarAcao(params.acao || params.action || params.queryType);\nconst sessionId = String(params.session_id || params.chat_id || params.conversation_id || body.session_id || 'webchat');\nconst usuarioSessaoKey = 'usuario_id:webchat:' + sessionId;\nconst usuarioId = params.usuario_id || flow.get(usuarioSessaoKey) || '';\nconst textoEntrada = params.texto_usuario || params.input || body.input || '';\nconst email = extrairEmail(params.email_usuario || params.email || textoEntrada || '');\nconst itemAvatar = normalizarItemAvatar(params.item_escolhido || params.item_avatar || params.item || '') || normalizarItemAvatar(params.item_escolhido_literal || '') || extrairItemAvatar(textoEntrada);\nconst missaoId = extrairMissao(params.missao_escolhida || params.missao || params.missao_escolhida_literal || textoEntrada);\nconst recompensaId = extrairRecompensa(params.recompensa_escolhida || params.recompensa || params.recompensa_escolhida_literal || textoEntrada, params.recompensa_tipo);\nconst acaoSustentavelId = extrairAcaoSustentavel(params.acao_sustentavel_escolhida || params.acao_sustentavel || params.acao_sustentavel_literal || textoEntrada, params.categoria_acao);\n\nmsg.watsonAction = {\n    acao,\n    acao_original: acao,\n    sessionId,\n    usuarioSessaoKey,\n    usuarioId,\n    email,\n    itemAvatar,\n    missaoId,\n    recompensaId,\n    acaoSustentavelId,\n    textoEntrada,\n    templates: params\n};\n\nif (!acao) {\n    return responderErro('acao_obrigatoria', 'template_sem_resultado', {});\n}\n\nif (acao === 'identificar_usuario') {\n    if (!email) return responderErro('email_invalido', 'template_email_invalido', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id, u.nome, u.email, u.nivel, u.xp, u.moedas, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_foguinho, COALESCE(o.progresso_diario, 0) AS progresso_foguinho FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id WHERE lower(trim(u.email)) = lower(trim('\" + sqlTexto(email) + \"')) ORDER BY o.data_ofensiva DESC LIMIT 1\";\n    return [msg, null];\n}\n\nif (acao === 'cadastrar_usuario') {\n    if (!email) return responderErro('email_invalido', 'template_email_invalido', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT id, nome, email FROM usuarios WHERE lower(trim(email)) = lower(trim('\" + sqlTexto(email) + \"')) LIMIT 1\";\n    return [msg, null];\n}\n\nif (!usuarioId) {\n    return responderErro('usuario_nao_identificado', 'template_sem_usuario', {});\n}\n\nif (acao === 'consultar_status') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.nome AS nome_usuario, u.email AS email_usuario, u.nivel AS nivel_usuario, u.xp AS xp_usuario, u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, COALESCE(o.dias_atuais, 0) AS dias_foguinho, COALESCE(o.progresso_diario, 0) AS progresso_foguinho, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN avatares a ON a.usuario_id = u.id LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else if (acao === 'consultar_missoes') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT m.id, m.titulo, m.descricao, m.tipo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM missoes m LEFT JOIN missoes_usuario mu ON mu.missao_id = m.id AND mu.usuario_id = '\" + sqlTexto(usuarioId) + \"' WHERE m.ativa = 1 ORDER BY m.recompensa_xp\";\n} else if (acao === 'concluir_missao') {\n    if (!missaoId) return responderErro('missao_nao_informada', 'template_missao_nao_informada', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.xp AS xp_usuario, u.moedas AS moedas_usuario, m.id AS missao_id, m.titulo AS missao_titulo, m.descricao, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM usuarios u JOIN missoes m LEFT JOIN missoes_usuario mu ON mu.usuario_id = u.id AND mu.missao_id = m.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' AND m.id = '\" + sqlTexto(missaoId) + \"' AND m.ativa = 1 LIMIT 1\";\n} else if (acao === 'consultar_loja' || acao === 'consultar_avatar') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id CROSS JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' ORDER BY adquirido DESC, equipado DESC, ia.preco, ia.nome\";\n} else if (acao === 'consultar_inventario') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, ia.nome, ia.tipo, ia.raridade, ia.preco, 1 AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN inventario_usuario iu ON iu.usuario_id = u.id JOIN itens_avatar ia ON ia.id = iu.item_avatar_id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' ORDER BY equipado DESC, ia.nome\";\n} else if (acao === 'equipar_item' || acao === 'resgatar_item') {\n    if (!itemAvatar) return responderErro('item_nao_informado', 'template_item_nao_informado', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, a.nome AS avatar_nome, ia.id AS item_avatar_id, ia.nome AS item_nome, ia.preco AS preco_item, CASE WHEN iu.id IS NULL THEN 0 ELSE 1 END AS adquirido, COALESCE(iu.equipado, 0) AS equipado FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN itens_avatar ia LEFT JOIN inventario_usuario iu ON iu.item_avatar_id = ia.id AND iu.usuario_id = u.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' AND lower(ia.nome) = lower('\" + sqlTexto(itemAvatar) + \"') LIMIT 1\";\n} else if (acao === 'interagir_avatar') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.nome AS nome_usuario, u.xp AS xp_usuario, u.moedas AS moedas_usuario, a.nome AS avatar_nome, a.humor AS avatar_humor, a.nivel_relacionamento, m.id AS missao_id, m.titulo AS missao_titulo, m.recompensa_xp, m.recompensa_moedas, m.pontos_ofensiva, COALESCE(mu.progresso, 0) AS progresso, COALESCE(mu.concluida, 0) AS concluida FROM usuarios u JOIN avatares a ON a.usuario_id = u.id JOIN missoes m LEFT JOIN missoes_usuario mu ON mu.usuario_id = u.id AND mu.missao_id = m.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' AND m.id = 'missao-interagir-avatar' LIMIT 1\";\n} else if (acao === 'consultar_recompensas') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT r.id AS recompensa_id, r.nome, r.tipo, r.custo, r.descricao, u.moedas AS moedas_usuario, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM recompensas r CROSS JOIN usuarios u LEFT JOIN recompensas_usuario ru ON ru.recompensa_id = r.id AND ru.usuario_id = u.id WHERE r.ativa = 1 AND u.id = '\" + sqlTexto(usuarioId) + \"' ORDER BY r.custo, r.nome\";\n} else if (acao === 'resgatar_recompensa') {\n    if (!recompensaId) return responderErro('recompensa_nao_informada', 'template_recompensa_nao_informada', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.moedas AS moedas_usuario, r.id AS recompensa_id, r.nome AS recompensa_nome, r.tipo AS recompensa_tipo, r.custo AS recompensa_custo, r.descricao AS recompensa_descricao, CASE WHEN ru.id IS NULL THEN 0 ELSE 1 END AS resgatada FROM usuarios u JOIN recompensas r LEFT JOIN recompensas_usuario ru ON ru.usuario_id = u.id AND ru.recompensa_id = r.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' AND r.id = '\" + sqlTexto(recompensaId) + \"' AND r.ativa = 1 LIMIT 1\";\n} else if (acao === 'consultar_dicas') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT a.id AS acao_sustentavel_id, a.titulo, a.categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada FROM acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.acao_sustentavel_id = a.id AND au.usuario_id = '\" + sqlTexto(usuarioId) + \"' ORDER BY a.valor_xp, a.titulo\";\n} else if (acao === 'registrar_acao_sustentavel') {\n    if (!acaoSustentavelId) return responderErro('acao_sustentavel_nao_informada', 'template_acao_nao_informada', {});\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.id AS usuario_id, u.xp AS xp_usuario, u.moedas AS moedas_usuario, a.id AS acao_sustentavel_id, a.titulo AS acao_titulo, a.categoria AS acao_categoria, a.valor_xp, a.valor_moedas, a.valor_ofensiva, CASE WHEN au.id IS NULL THEN 0 ELSE 1 END AS realizada_hoje FROM usuarios u JOIN acoes_sustentaveis a LEFT JOIN acoes_usuario au ON au.usuario_id = u.id AND au.acao_sustentavel_id = a.id AND date(au.criado_em) = date('now') WHERE u.id = '\" + sqlTexto(usuarioId) + \"' AND a.id = '\" + sqlTexto(acaoSustentavelId) + \"' LIMIT 1\";\n} else if (acao === 'consultar_ofensiva') {\n    msg.queryType = acao;\n    msg.topic = \"SELECT u.nome AS nome_usuario, u.nivel AS nivel_usuario, u.xp AS xp_usuario, u.moedas AS moedas_usuario, COALESCE(o.dias_atuais, 0) AS dias_foguinho, COALESCE(o.progresso_diario, 0) AS progresso_foguinho, COALESCE(p.pontos_acoes, 0) AS pontos_acoes, COALESCE(p.moedas_acoes, 0) AS moedas_acoes, COALESCE(p.foguinho_acoes, 0) AS foguinho_acoes FROM usuarios u LEFT JOIN ofensivas_usuario o ON o.usuario_id = u.id LEFT JOIN (SELECT usuario_id, SUM(xp_ganho) AS pontos_acoes, SUM(moedas_ganhas) AS moedas_acoes, SUM(ofensiva_ganha) AS foguinho_acoes FROM acoes_usuario GROUP BY usuario_id) p ON p.usuario_id = u.id WHERE u.id = '\" + sqlTexto(usuarioId) + \"' ORDER BY o.data_ofensiva DESC LIMIT 1\";\n} else {\n    return responderErro('acao_nao_suportada', 'template_sem_resultado', { acao });\n}\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 800,
+        "wires": [
+            [
+                "node-watson-action-sqlite",
+                "f121bd5e8553e79d"
+            ],
+            [
+                "node-watson-action-response"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-action-sqlite",
+        "type": "sqlite",
+        "z": "tab-soulia",
+        "mydb": "82e99d372c81a9bb",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Watson Action SQLite",
+        "x": 840,
+        "y": 680,
+        "wires": [
+            [
+                "node-watson-action-format"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-action-format",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Formata Acao Watson Webchat",
+        "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst action = msg.watsonAction || {};\nconst acao = action.acao;\nconst acaoResposta = action.acao_original || acao;\nconst sessionId = action.sessionId || 'webchat';\nconst usuarioSessaoKey = action.usuarioSessaoKey || ('usuario_id:webchat:' + sessionId);\nconst templates = action.templates || {};\n\nfunction sqlTexto(valor) {\n    return String(valor || '').replace(/'/g, \"''\");\n}\nfunction idSeguro(prefixo, valor) {\n    const base = String(valor || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'usuario';\n    return prefixo + base;\n}\nfunction nomePorEmail(email) {\n    const local = String(email || '').split('@')[0] || 'Usuario';\n    const limpo = local.replace(/[._-]+/g, ' ').trim() || 'Usuario';\n    return limpo.charAt(0).toUpperCase() + limpo.slice(1);\n}\nfunction simNao(valor) { return Number(valor) === 1 ? 'sim' : 'nao'; }\nfunction statusConclusao(valor) { return Number(valor) === 1 ? 'concluida' : 'pendente'; }\nfunction renderLista(linhas) { return linhas.filter(Boolean).join('\\n'); }\nfunction renderString(template, vars) {\n    return String(template || '').replace(/\\{\\{\\s*([a-zA-Z0-9_]+)\\s*\\}\\}/g, function(match, chave) {\n        const valor = vars && vars[chave] !== undefined && vars[chave] !== null ? vars[chave] : '';\n        return String(valor);\n    });\n}\nfunction renderTemplate(nome, vars) { return renderString(templates[nome], vars || {}); }\nfunction responder(vars, templateName, ok) {\n    const outputText = renderTemplate(templateName || 'template_resposta', vars || {});\n    msg.statusCode = 200;\n    msg.headers = { 'Content-Type': 'application/json' };\n    msg.payload = {\n        ok: ok !== false,\n        acao: acaoResposta,\n        etapa: acao,\n        variables: vars || {},\n        context: vars || {},\n        output_text: outputText,\n        output: { generic: [{ response_type: 'text', text: outputText }] },\n        session_id: sessionId\n    };\n    return [msg, null];\n}\nfunction enviarSql(queryType, topic) {\n    msg.queryType = queryType;\n    msg.watsonAction = Object.assign({}, msg.watsonAction || {}, { acao: queryType });\n    msg.topic = topic;\n    return [null, msg];\n}\nfunction atualizarOfensiva(queryType, usuarioId, pontos) {\n    return enviarSql(queryType, \"INSERT INTO ofensivas_usuario (id, usuario_id, dias_atuais, progresso_diario, data_ofensiva, concluida) VALUES ('ofensiva-\" + sqlTexto(usuarioId) + \"-' || date('now'), '\" + sqlTexto(usuarioId) + \"', 1, \" + Number(pontos || 0) + \", date('now'), CASE WHEN \" + Number(pontos || 0) + \" >= 100 THEN 1 ELSE 0 END) ON CONFLICT(usuario_id, data_ofensiva) DO UPDATE SET progresso_diario = ofensivas_usuario.progresso_diario + \" + Number(pontos || 0) + \", concluida = CASE WHEN ofensivas_usuario.progresso_diario + \" + Number(pontos || 0) + \" >= 100 THEN 1 ELSE ofensivas_usuario.concluida END\");\n}\n\nif (acao === 'cadastrar_usuario_inserir') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('cadastrar_usuario_avatar', \"INSERT INTO avatares (id, usuario_id, nome, humor, nivel_relacionamento, criado_em) VALUES ('\" + sqlTexto(d.avatar_id) + \"', '\" + sqlTexto(d.usuario_id) + \"', 'SoulAI', 'feliz', 1, CURRENT_TIMESTAMP)\");\n}\nif (acao === 'cadastrar_usuario_avatar') {\n    const d = msg.webchatMutation || {};\n    flow.set(usuarioSessaoKey, d.usuario_id);\n    return responder({ usuario_id: d.usuario_id, nome_usuario: d.nome_usuario, email_usuario: d.email_usuario, nivel_usuario: 1, xp_usuario: 0, moedas_usuario: 20, avatar_nome: 'SoulAI' }, 'template_cadastro_sucesso', true);\n}\nif (acao === 'equipar_item_debitar') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('equipar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(d.usuario_id) + \"-\" + sqlTexto(d.item_avatar_id) + \"', '\" + sqlTexto(d.usuario_id) + \"', '\" + sqlTexto(d.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\nif (acao === 'equipar_item_inserir') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(d.usuario_id) + \"'\");\n}\nif (acao === 'equipar_item_desequipar') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('equipar_item_finalizar', \"UPDATE inventario_usuario SET equipado = 1 WHERE usuario_id = '\" + sqlTexto(d.usuario_id) + \"' AND item_avatar_id = '\" + sqlTexto(d.item_avatar_id) + \"'\");\n}\nif (acao === 'equipar_item_finalizar') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || {}, 'template_resposta', true);\n}\nif (acao === 'resgatar_item_debitar') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('resgatar_item_inserir', \"INSERT OR IGNORE INTO inventario_usuario (id, usuario_id, item_avatar_id, equipado, adquirido_em) VALUES ('inventario-\" + sqlTexto(d.usuario_id) + \"-\" + sqlTexto(d.item_avatar_id) + \"', '\" + sqlTexto(d.usuario_id) + \"', '\" + sqlTexto(d.item_avatar_id) + \"', 0, CURRENT_TIMESTAMP)\");\n}\nif (acao === 'resgatar_item_inserir') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || {}, 'template_resposta', true);\n}\nif (acao === 'interagir_avatar_atualizar_avatar') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('interagir_avatar_salvar_missao', \"INSERT INTO missoes_usuario (id, usuario_id, missao_id, progresso, concluida, concluida_em) VALUES ('missao-avatar-\" + sqlTexto(d.usuario_id) + \"', '\" + sqlTexto(d.usuario_id) + \"', 'missao-interagir-avatar', 100, 1, CURRENT_TIMESTAMP) ON CONFLICT(usuario_id, missao_id) DO UPDATE SET progresso = 100, concluida = 1, concluida_em = COALESCE(missoes_usuario.concluida_em, CURRENT_TIMESTAMP)\");\n}\nif (acao === 'interagir_avatar_salvar_missao') {\n    const d = msg.webchatMutation || {};\n    if (Number(d.xp_ganho || 0) > 0 || Number(d.moedas_ganhas || 0) > 0) {\n        return enviarSql('interagir_avatar_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(d.xp_ganho || 0) + \", moedas = moedas + \" + Number(d.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(d.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(d.usuario_id) + \"'\");\n    }\n    return responder(d.vars || {}, 'template_resposta', true);\n}\nif (acao === 'interagir_avatar_pontuar_usuario') {\n    const d = msg.webchatMutation || {};\n    return atualizarOfensiva('interagir_avatar_atualizar_ofensiva', d.usuario_id, d.foguinho_ganho);\n}\nif (acao === 'interagir_avatar_atualizar_ofensiva') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || {}, 'template_resposta', true);\n}\nif (acao === 'concluir_missao_salvar') {\n    const d = msg.webchatMutation || {};\n    if (Number(d.xp_ganho || 0) > 0 || Number(d.moedas_ganhas || 0) > 0) {\n        return enviarSql('concluir_missao_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(d.xp_ganho || 0) + \", moedas = moedas + \" + Number(d.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(d.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(d.usuario_id) + \"'\");\n    }\n    return responder(d.vars || {}, 'template_missao_ja_concluida', true);\n}\nif (acao === 'concluir_missao_pontuar_usuario') {\n    const d = msg.webchatMutation || {};\n    return atualizarOfensiva('concluir_missao_atualizar_ofensiva', d.usuario_id, d.foguinho_ganho);\n}\nif (acao === 'concluir_missao_atualizar_ofensiva') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || d || {}, 'template_resposta', true);\n}\nif (acao === 'resgatar_recompensa_debitar') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('resgatar_recompensa_inserir', \"INSERT OR IGNORE INTO recompensas_usuario (id, usuario_id, recompensa_id, resgatada_em) VALUES ('recompensa-\" + sqlTexto(d.usuario_id) + \"-\" + sqlTexto(d.recompensa_id) + \"', '\" + sqlTexto(d.usuario_id) + \"', '\" + sqlTexto(d.recompensa_id) + \"', CURRENT_TIMESTAMP)\");\n}\nif (acao === 'resgatar_recompensa_inserir') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || {}, 'template_resposta', true);\n}\nif (acao === 'registrar_acao_inserir') {\n    const d = msg.webchatMutation || {};\n    return enviarSql('registrar_acao_pontuar_usuario', \"UPDATE usuarios SET xp = xp + \" + Number(d.xp_ganho || 0) + \", moedas = moedas + \" + Number(d.moedas_ganhas || 0) + \", nivel = MAX(nivel, CAST(((xp + \" + Number(d.xp_ganho || 0) + \") / 100) AS INTEGER) + 1) WHERE id = '\" + sqlTexto(d.usuario_id) + \"'\");\n}\nif (acao === 'registrar_acao_pontuar_usuario') {\n    const d = msg.webchatMutation || {};\n    return atualizarOfensiva('registrar_acao_atualizar_ofensiva', d.usuario_id, d.foguinho_ganho);\n}\nif (acao === 'registrar_acao_atualizar_ofensiva') {\n    const d = msg.webchatMutation || {};\n    return responder(d.vars || d || {}, 'template_resposta', true);\n}\n\nif (msg.queryType === 'cadastrar_usuario') {\n    if (rows.length) {\n        const u = rows[0];\n        return responder({ email_usuario: u.email, nome_usuario: u.nome }, 'template_email_ja_cadastrado', false);\n    }\n    const email = action.email;\n    const usuarioId = idSeguro('usuario-', email);\n    const avatarId = idSeguro('avatar-', email);\n    const nomeUsuario = nomePorEmail(email);\n    msg.webchatMutation = { usuario_id: usuarioId, avatar_id: avatarId, nome_usuario: nomeUsuario, email_usuario: email };\n    return enviarSql('cadastrar_usuario_inserir', \"INSERT INTO usuarios (id, nome, email, senha_hash, nivel, xp, moedas, criado_em) VALUES ('\" + sqlTexto(usuarioId) + \"', '\" + sqlTexto(nomeUsuario) + \"', '\" + sqlTexto(email) + \"', 'hash_webchat_cadastro', 1, 0, 20, CURRENT_TIMESTAMP)\");\n}\n\nif (!rows.length) return responder({}, 'template_sem_resultado', false);\n\nif (acao === 'identificar_usuario') {\n    const u = rows[0];\n    flow.set(usuarioSessaoKey, u.id);\n    return responder(Object.assign({}, u, { usuario_id: u.id, nome_usuario: u.nome, email_usuario: u.email, nivel_usuario: u.nivel, xp_usuario: u.xp, moedas_usuario: u.moedas, email_informado: action.email }), 'template_resposta', true);\n}\nif (acao === 'consultar_status' || acao === 'consultar_ofensiva') {\n    return responder(Object.assign({}, rows[0]), 'template_resposta', true);\n}\nif (acao === 'consultar_missoes') {\n    const itens = rows.map(r => renderString(templates.template_item_missao, Object.assign({}, r, { status_missao: statusConclusao(r.concluida) })));\n    return responder({ missoes: renderLista(itens), total_missoes: rows.length }, 'template_resposta', true);\n}\nif (acao === 'concluir_missao') {\n    const r = rows[0];\n    const ja = Number(r.concluida) === 1;\n    const xpGanho = ja ? 0 : Number(r.recompensa_xp || 0);\n    const moedasGanhas = ja ? 0 : Number(r.recompensa_moedas || 0);\n    const foguinhoGanho = ja ? 0 : Number(r.pontos_ofensiva || 0);\n    const vars = {\n        usuario_id: r.usuario_id,\n        missao_id: r.missao_id,\n        missao_titulo: r.missao_titulo,\n        xp_ganho: xpGanho,\n        moedas_ganhas: moedasGanhas,\n        foguinho_ganho: foguinhoGanho,\n        xp_usuario: Number(r.xp_usuario || 0) + xpGanho,\n        moedas_usuario: Number(r.moedas_usuario || 0) + moedasGanhas\n    };\n    if (ja) return responder(vars, 'template_missao_ja_concluida', true);\n    msg.webchatMutation = Object.assign({}, vars);\n    return enviarSql('concluir_missao_salvar', \"INSERT INTO missoes_usuario (id, usuario_id, missao_id, progresso, concluida, concluida_em) VALUES ('missao-\" + sqlTexto(r.usuario_id) + \"-\" + sqlTexto(r.missao_id) + \"', '\" + sqlTexto(r.usuario_id) + \"', '\" + sqlTexto(r.missao_id) + \"', 100, 1, CURRENT_TIMESTAMP) ON CONFLICT(usuario_id, missao_id) DO UPDATE SET progresso = 100, concluida = 1, concluida_em = COALESCE(missoes_usuario.concluida_em, CURRENT_TIMESTAMP)\");\n}\nif (acao === 'consultar_loja' || acao === 'consultar_avatar' || acao === 'consultar_inventario') {\n    const base = rows[0];\n    const itens = rows.map(r => renderString(templates.template_item_avatar, Object.assign({}, r, { adquirido_texto: simNao(r.adquirido), equipado_texto: simNao(r.equipado) })));\n    const equipado = rows.find(r => Number(r.equipado) === 1);\n    const vars = {\n        moedas_usuario: base.moedas_usuario,\n        avatar_nome: base.avatar_nome,\n        avatar_humor: base.avatar_humor,\n        nivel_relacionamento: base.nivel_relacionamento,\n        itens_avatar: renderLista(itens),\n        inventario: renderLista(itens),\n        itens_comprados: renderLista(itens),\n        item_equipado: equipado ? equipado.nome : (acao === 'consultar_inventario' ? 'Nenhum' : '')\n    };\n    return responder(vars, 'template_resposta', true);\n}\nif (acao === 'equipar_item' || acao === 'resgatar_item') {\n    const item = rows[0];\n    const adquirido = Number(item.adquirido) === 1;\n    const saldo = Number(item.moedas_usuario || 0);\n    const preco = Number(item.preco_item || 0);\n    const vars = { usuario_id: item.usuario_id, avatar_nome: item.avatar_nome, item_nome: item.item_nome, preco_item: preco, moedas_usuario: adquirido ? saldo : saldo - preco };\n    if (!adquirido && saldo < preco) {\n        vars.moedas_usuario = saldo;\n        return responder(vars, 'template_saldo_insuficiente', false);\n    }\n    msg.webchatMutation = { usuario_id: item.usuario_id, item_avatar_id: item.item_avatar_id, vars };\n    if (!adquirido) {\n        return enviarSql(acao === 'equipar_item' ? 'equipar_item_debitar' : 'resgatar_item_debitar', \"UPDATE usuarios SET moedas = moedas - \" + preco + \" WHERE id = '\" + sqlTexto(item.usuario_id) + \"' AND moedas >= \" + preco);\n    }\n    if (acao === 'equipar_item') return enviarSql('equipar_item_desequipar', \"UPDATE inventario_usuario SET equipado = 0 WHERE usuario_id = '\" + sqlTexto(item.usuario_id) + \"'\");\n    return responder(vars, 'template_item_ja_adquirido', true);\n}\nif (acao === 'interagir_avatar') {\n    const r = rows[0];\n    const ja = Number(r.concluida) === 1;\n    const vars = {\n        avatar_nome: r.avatar_nome,\n        avatar_humor: 'feliz',\n        nivel_relacionamento: Number(r.nivel_relacionamento || 1) + 1,\n        xp_ganho: ja ? 0 : Number(r.recompensa_xp || 0),\n        moedas_ganhas: ja ? 0 : Number(r.recompensa_moedas || 0),\n        foguinho_ganho: ja ? 0 : Number(r.pontos_ofensiva || 0),\n        xp_usuario: Number(r.xp_usuario || 0) + (ja ? 0 : Number(r.recompensa_xp || 0)),\n        moedas_usuario: Number(r.moedas_usuario || 0) + (ja ? 0 : Number(r.recompensa_moedas || 0)),\n        mensagem_missao_avatar: ja ? String(templates.template_missao_avatar_ja_concluida || '') : String(templates.template_missao_avatar_concluida || '')\n    };\n    msg.webchatMutation = { usuario_id: r.usuario_id, vars, xp_ganho: vars.xp_ganho, moedas_ganhas: vars.moedas_ganhas, foguinho_ganho: vars.foguinho_ganho };\n    return enviarSql('interagir_avatar_atualizar_avatar', \"UPDATE avatares SET humor = 'feliz', nivel_relacionamento = nivel_relacionamento + 1 WHERE usuario_id = '\" + sqlTexto(r.usuario_id) + \"'\");\n}\nif (acao === 'consultar_recompensas') {\n    const base = rows[0];\n    const recompensas = rows.map(r => renderString(templates.template_item_recompensa, Object.assign({}, r, { resgatada_texto: simNao(r.resgatada) })));\n    return responder({ moedas_usuario: base.moedas_usuario, recompensas: renderLista(recompensas) }, 'template_resposta', true);\n}\nif (acao === 'resgatar_recompensa') {\n    const r = rows[0];\n    const saldo = Number(r.moedas_usuario || 0);\n    const custo = Number(r.recompensa_custo || 0);\n    const vars = {\n        usuario_id: r.usuario_id,\n        recompensa_id: r.recompensa_id,\n        recompensa_nome: r.recompensa_nome,\n        recompensa_tipo: r.recompensa_tipo,\n        recompensa_custo: custo,\n        recompensa_descricao: r.recompensa_descricao,\n        moedas_usuario: saldo - custo\n    };\n    if (Number(r.resgatada) === 1) {\n        vars.moedas_usuario = saldo;\n        return responder(vars, 'template_recompensa_ja_resgatada', true);\n    }\n    if (saldo < custo) {\n        vars.moedas_usuario = saldo;\n        return responder(vars, 'template_saldo_insuficiente', false);\n    }\n    msg.webchatMutation = { usuario_id: r.usuario_id, recompensa_id: r.recompensa_id, vars };\n    return enviarSql('resgatar_recompensa_debitar', \"UPDATE usuarios SET moedas = moedas - \" + custo + \" WHERE id = '\" + sqlTexto(r.usuario_id) + \"' AND moedas >= \" + custo);\n}\nif (acao === 'consultar_dicas') {\n    const acoes = rows.map(r => renderString(templates.template_item_acao, Object.assign({}, r, { categoria: String(r.categoria || '').replace(/_/g, ' '), realizada_texto: simNao(r.realizada) })));\n    return responder({ acoes_sustentaveis: renderLista(acoes), total_acoes_sustentaveis: rows.length }, 'template_resposta', true);\n}\nif (acao === 'registrar_acao_sustentavel') {\n    const r = rows[0];\n    const ja = Number(r.realizada_hoje) === 1;\n    const xpGanho = ja ? 0 : Number(r.valor_xp || 0);\n    const moedasGanhas = ja ? 0 : Number(r.valor_moedas || 0);\n    const foguinhoGanho = ja ? 0 : Number(r.valor_ofensiva || 0);\n    const vars = {\n        usuario_id: r.usuario_id,\n        acao_sustentavel_id: r.acao_sustentavel_id,\n        acao_titulo: r.acao_titulo,\n        acao_categoria: String(r.acao_categoria || '').replace(/_/g, ' '),\n        xp_ganho: xpGanho,\n        moedas_ganhas: moedasGanhas,\n        foguinho_ganho: foguinhoGanho,\n        xp_usuario: Number(r.xp_usuario || 0) + xpGanho,\n        moedas_usuario: Number(r.moedas_usuario || 0) + moedasGanhas\n    };\n    if (ja) return responder(vars, 'template_acao_ja_registrada', true);\n    msg.webchatMutation = Object.assign({}, vars);\n    return enviarSql('registrar_acao_inserir', \"INSERT INTO acoes_usuario (id, usuario_id, acao_sustentavel_id, tipo_acao, xp_ganho, moedas_ganhas, ofensiva_ganha, criado_em) VALUES ('acao-\" + sqlTexto(r.usuario_id) + \"-\" + sqlTexto(r.acao_sustentavel_id) + \"-' || strftime('%Y%m%d%H%M%S','now'), '\" + sqlTexto(r.usuario_id) + \"', '\" + sqlTexto(r.acao_sustentavel_id) + \"', '\" + sqlTexto(r.acao_categoria) + \"', \" + xpGanho + \", \" + moedasGanhas + \", \" + foguinhoGanho + \", CURRENT_TIMESTAMP)\");\n}\nreturn responder({}, 'template_resposta', true);",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1050,
+        "y": 540,
+        "wires": [
+            [
+                "node-watson-action-response"
+            ],
+            [
+                "node-watson-action-sqlite"
+            ]
+        ]
+    },
+    {
+        "id": "node-watson-action-response",
+        "type": "http response",
+        "z": "tab-soulia",
+        "name": "Responder Watson Action",
+        "statusCode": "",
+        "headers": {},
+        "x": 1180,
+        "y": 880,
+        "wires": []
+    },
+    {
+        "id": "5a3fcd861813699b",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 360,
+        "y": 880,
+        "wires": []
+    },
+    {
+        "id": "node-webchat-http-in",
+        "type": "http in",
+        "z": "tab-soulia",
+        "name": "Receber Webchat Node-RED",
+        "url": "/webchat/message",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 940,
+        "wires": [
+            [
+                "node-webchat-normaliza",
+                "64791558048772f8"
+            ]
+        ]
+    },
+    {
+        "id": "node-webchat-normaliza",
+        "type": "function",
+        "z": "tab-soulia",
+        "name": "Normaliza Webchat",
+        "func": "let body = msg.payload || {};\nif (typeof body === 'string') {\n    try { body = JSON.parse(body); } catch (e) { body = { text: body }; }\n}\n\nconst text = String(body.text || body.message || body.input || '').trim();\nconst sessionId = String(body.sessionId || body.session_id || body.chatId || body.userId || msg.req?.headers?.['x-session-id'] || 'webchat-default');\n\nif (!text) {\n    msg.payload = {\n        sessionId,\n        reply: 'Me manda uma mensagem para eu continuar.',\n        text: 'Me manda uma mensagem para eu continuar.'\n    };\n    return [null, msg];\n}\n\nmsg.canal = 'webchat';\nmsg.webchatSessionId = sessionId;\nmsg.chatId = 'webchat:' + sessionId;\nmsg.originalText = text;\nmsg.payload = text;\nmsg.params = Object.assign({}, msg.params || {}, {\n    session_id: msg.chatId\n});\nmsg.additional_context = Object.assign({}, msg.additional_context || {}, {\n    canal: 'webchat',\n    webchat_session_id: sessionId\n});\n\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 940,
+        "wires": [
+            [
+                "node-prepara-watson",
+                "885b0bbd70a447f2"
+            ],
+            [
+                "node-webchat-http-response"
+            ]
+        ]
+    },
+    {
+        "id": "node-webchat-http-response",
+        "type": "http response",
+        "z": "tab-soulia",
+        "name": "Responder Webchat",
+        "statusCode": "",
+        "headers": {},
+        "x": 1020,
+        "y": 980,
+        "wires": []
+    },
+    {
+        "id": "64791558048772f8",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 330,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "f121bd5e8553e79d",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 3",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 650,
+        "y": 780,
+        "wires": []
+    },
+    {
+        "id": "885b0bbd70a447f2",
+        "type": "debug",
+        "z": "tab-soulia",
+        "name": "debug 4",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 570,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "b9d31f35851a0bbb",
+        "type": "telegram receiver",
+        "z": "39ebb9245c9f62ac",
+        "name": "Receber Telegram",
+        "bot": "31ad23b9650350d0",
+        "saveDataDir": "",
+        "filterCommands": false,
+        "hasinput": true,
+        "inputs": 1,
+        "handleallupdates": false,
+        "handleprocessupdates": false,
+        "x": 250,
+        "y": 260,
+        "wires": [
+            [
+                "9f1e066f80f0b1f6",
+                "129e864fa403ca9e"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "fb228eb92560dcf4",
+        "type": "telegram sender",
+        "z": "39ebb9245c9f62ac",
+        "name": "Enviar Texto Telegram",
+        "bot": "31ad23b9650350d0",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 1140,
+        "y": 160,
+        "wires": [
+            [
+                "67d0f569a1cd5300"
+            ]
+        ]
+    },
+    {
+        "id": "9f1e066f80f0b1f6",
+        "type": "debug",
+        "z": "39ebb9245c9f62ac",
+        "name": "Mensagem Entrada",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 490,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "67d0f569a1cd5300",
+        "type": "debug",
+        "z": "39ebb9245c9f62ac",
+        "name": "Mensagem Saída",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1350,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "d56fcd68fb30041c",
+        "type": "watson-assistant-v2",
+        "z": "39ebb9245c9f62ac",
+        "name": "Watson SoulIA",
+        "service-endpoint": "https://api.us-east.assistant.watson.cloud.ibm.com/instances/0a8c19ca-2423-4346-930b-d223ef220f89",
+        "assistant_id": "f949a92b-97fd-4851-8217-3f603de2c29f",
+        "debug": false,
+        "restart": true,
+        "return_context": true,
+        "alternate_intents": true,
+        "multisession": true,
+        "timeout": "3000",
+        "optout-learning": false,
+        "persist-session-id": false,
+        "x": 700,
+        "y": 160,
+        "wires": [
+            [
+                "fb228eb92560dcf4",
+                "0f8592e39e31df80",
+                "460fe07ae445702e"
+            ]
+        ]
+    },
+    {
+        "id": "0f8592e39e31df80",
+        "type": "debug",
+        "z": "39ebb9245c9f62ac",
+        "name": "Resposta do Watson",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 880,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "129e864fa403ca9e",
+        "type": "function",
+        "z": "39ebb9245c9f62ac",
+        "name": "Prepara Watson",
+        "func": "const newMessage = {\n    payload: '/start'\n}\n\n newMessage.payload = msg.payload.content;\n \nreturn newMessage;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 160,
+        "wires": [
+            [
+                "d56fcd68fb30041c",
+                "c3a60eb3cc6f5652"
+            ]
+        ]
+    },
+    {
+        "id": "c3a60eb3cc6f5652",
+        "type": "debug",
+        "z": "39ebb9245c9f62ac",
+        "name": "Mensagem para Watson",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 690,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "460fe07ae445702e",
+        "type": "function",
+        "z": "39ebb9245c9f62ac",
+        "name": "function 1",
+        "func": "return msg.payload.output.generic[0].text;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 220,
+        "wires": [
+            [
+                "fb228eb92560dcf4"
+            ]
+        ]
+    }
 ]

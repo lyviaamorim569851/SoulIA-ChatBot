@@ -174,16 +174,27 @@ Telegram
 
 O fluxo aceita mensagens de texto e voz. Voz do Telegram costuma chegar em OGG/Opus; a imagem Docker ja inclui FFmpeg e converte o audio para WAV antes de enviar ao Watson Speech-to-Text.
 
+O Telegram e o Webchat oficial usam pontos de entrada diferentes, mas devem seguir o mesmo contrato de conversa: o Watson identifica a intencao, envia `acao` e templates, e o Node-RED apenas executa banco/interpolacao. Quando uma acao nova for adicionada, mantenha o mesmo nome de `acao`, os mesmos placeholders e os mesmos templates nos dois caminhos.
+
 As principais acoes que o Watson pode enviar em `context.acao` sao:
 
 | Acao Watson | Responsabilidade no Node-RED |
 |---|---|
 | `identificar_usuario` | localizar usuario pelo identificador informado e guardar a sessao do chat |
+| `cadastrar_usuario` | criar usuario por e-mail unico e inicializar avatar |
 | `consultar_status` | buscar usuario, pontos/moedas, foguinho e avatar |
 | `consultar_missoes` | listar missoes e progresso |
+| `concluir_missao` | marcar missao como concluida e acumular XP, moedas e foguinho |
 | `consultar_loja` | listar itens da loja e saldo |
+| `resgatar_item` | comprar item de avatar usando moedas |
+| `equipar_item` | comprar se necessario e equipar item no avatar |
 | `consultar_inventario` | listar itens comprados |
 | `consultar_avatar` | buscar avatar, humor e item equipado |
+| `interagir_avatar` | atualizar relacionamento do avatar e concluir a missao relacionada |
+| `consultar_recompensas` | listar recompensas e status de resgate |
+| `resgatar_recompensa` | resgatar recompensa usando moedas |
+| `consultar_dicas` | listar acoes sustentaveis disponiveis |
+| `registrar_acao_sustentavel` | registrar acao sustentavel e acumular XP, moedas e foguinho |
 | `consultar_ofensiva` | buscar login diario/foguinho |
 | `encerrar_sessao` | limpar contexto local do chat |
 | `reiniciar_conversa` | limpar contexto local e reiniciar a sessao do Watson |
@@ -198,7 +209,7 @@ O arquivo recomendado para importacao no Watson Assistant e:
 SoulIA-assistant-telegram-node-red-v1.json
 ```
 
-Ele foi baseado no app Java em `apps/Challenge` e contem intents, entidades, templates e acoes para inicio de conversa, cadastro/identificacao, login diario, menu principal, missoes, loja, inventario, equipar item, interacao com avatar, status, reinicio e encerramento.
+Ele foi baseado no app Java em `apps/Challenge` e contem intents, entidades, templates e acoes para inicio de conversa, cadastro/identificacao, login diario, menu principal, missoes, loja, inventario, itens de avatar, recompensas, acoes sustentaveis, foguinho, status, reinicio e encerramento.
 
 Para importar:
 
@@ -242,6 +253,117 @@ Confirme no editor do Node-RED qual endpoint esta configurado no receiver node a
 ```bash
 curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/deleteWebhook"
 ```
+
+## Watson Web Chat com Node-RED
+
+Para o Watson Web Chat oficial usar o mesmo banco SQLite do Telegram, use este desenho:
+
+```text
+Widget oficial IBM -> Watson Assistant -> webhook main_webhook -> Node-RED -> SQLite -> Watson -> Widget
+```
+
+O arquivo `SoulIA-dialog-java-db-v2.json` ja esta preparado para isso. Os nos que precisam do banco chamam `main_webhook`, enviam os templates de resposta do proprio Watson e mostram para o usuario o campo `output_text` retornado pelo Node-RED.
+
+Importante: o Node-RED nao deve definir a linguagem da conversa. Ele apenas consulta/altera o SQLite, monta listas e interpola variaveis em templates recebidos do Watson, como `{{nome_usuario}}`, `{{missoes}}` e `{{moedas_usuario}}`.
+
+No Watson, configure o webhook principal do dialogo para chamar o endpoint do Node-RED:
+
+```text
+POST https://SEU_DOMINIO/watson/action
+```
+
+Em ambiente local:
+
+```text
+POST http://127.0.0.1:1880/watson/action
+```
+
+Envie no corpo JSON os campos que o Node-RED precisa executar:
+
+```json
+{
+  "session_id": "<? $system.session_id ?>",
+  "acao": "identificar_usuario",
+  "texto_usuario": "<? input.text ?>",
+  "email_usuario": "<? @sys-email.literal ?>",
+  "template_resposta": "Achei seu perfil, {{nome_usuario}}...",
+  "template_sem_resultado": "Não encontrei nenhum perfil para {{email_informado}}...",
+  "template_email_invalido": "Não consegui reconhecer um e-mail válido..."
+}
+```
+
+Para acoes autenticadas, mantenha o mesmo `session_id` e envie a acao:
+
+```json
+{
+  "session_id": "<? $system.session_id ?>",
+  "acao": "consultar_status"
+}
+```
+
+Para equipar item, envie tambem o item reconhecido e o texto do usuario. O Node-RED usa o item da entidade quando vier preenchido, e tambem consegue extrair de frases como `quero equipar com Mochila digital`:
+
+```json
+{
+  "session_id": "<? $system.session_id ?>",
+  "acao": "equipar_item",
+  "texto_usuario": "<? input.text ?>",
+  "item_escolhido": "<? @item_avatar ?>",
+  "item_escolhido_literal": "<? @item_avatar.literal ?>",
+  "template_resposta": "Pronto, equipei {{item_nome}} no avatar {{avatar_nome}}.",
+  "template_saldo_insuficiente": "Ainda não dá para equipar {{item_nome}}..."
+}
+```
+
+O endpoint responde com `variables`, `context`, `output.generic` e `output_text`. No dialogo, a resposta dos nos de banco usa:
+
+```text
+<? $webhook_result_nome_do_no.output_text ?>
+```
+
+Se importar o JSON em outro Assistant, confirme depois da importacao que o webhook `main_webhook` continua apontando para sua URL publica do Node-RED.
+
+### Webchat orquestrado pelo Node-RED
+
+Se a ideia for usar exatamente o mesmo fluxo do Telegram, o canal web deve enviar mensagens para o Node-RED, e nao direto para o widget oficial da IBM. O endpoint criado para isso e:
+
+```text
+POST /webchat/message
+```
+
+Exemplo local:
+
+```bash
+curl -s -X POST http://127.0.0.1:1880/webchat/message \
+  -H 'Content-Type: application/json' \
+  -d '{"sessionId":"web-demo","text":"oi"}'
+```
+
+Resposta:
+
+```json
+{
+  "sessionId": "web-demo",
+  "reply": "Oi, eu sou a SoulIA...",
+  "text": "Oi, eu sou a SoulIA...",
+  "metadata": {},
+  "variables": {}
+}
+```
+
+Com ngrok, use a URL publica:
+
+```text
+https://SEU_NGROK.ngrok-free.dev/webchat/message
+```
+
+Esse caminho faz:
+
+```text
+Site/Webchat -> Node-RED -> Watson Assistant -> Node-RED -> SQLite -> Node-RED -> Site/Webchat
+```
+
+Assim, Telegram e Webchat compartilham a mesma orquestracao, sessoes, templates, acoes e banco de dados.
 
 ## Como testar
 

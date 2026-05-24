@@ -330,6 +330,21 @@
         },
         {
           "text": "quero uma mensagem do avatar"
+        },
+        {
+          "text": "quero interagir com o avatar"
+        },
+        {
+          "text": "brincar com meu avatar"
+        },
+        {
+          "text": "cumprimentar meu avatar"
+        },
+        {
+          "text": "fazer missão do avatar"
+        },
+        {
+          "text": "completar missão do avatar"
         }
       ]
     },
@@ -426,6 +441,81 @@
         },
         {
           "text": "como ajudar o meio ambiente"
+        }
+      ]
+    },
+    {
+      "intent": "inventario",
+      "description": "Consulta itens que o usuario ja resgatou para o avatar.",
+      "examples": [
+        {
+          "text": "ver meu inventario"
+        },
+        {
+          "text": "abrir inventario"
+        },
+        {
+          "text": "quais itens eu tenho"
+        },
+        {
+          "text": "mostrar itens adquiridos"
+        },
+        {
+          "text": "o que tenho no avatar"
+        },
+        {
+          "text": "meus acessorios"
+        }
+      ]
+    },
+    {
+      "intent": "resgatar_recompensa",
+      "description": "Resgata uma recompensa usando moedas do usuario.",
+      "examples": [
+        {
+          "text": "quero resgatar uma recompensa"
+        },
+        {
+          "text": "resgatar pacote de pontos"
+        },
+        {
+          "text": "comprar desconto na conta de luz"
+        },
+        {
+          "text": "quero o item exclusivo"
+        },
+        {
+          "text": "resgatar desconto"
+        },
+        {
+          "text": "usar minhas moedas em recompensa"
+        }
+      ]
+    },
+    {
+      "intent": "registrar_acao_sustentavel",
+      "description": "Registra acao sustentavel concluida e concede pontos.",
+      "examples": [
+        {
+          "text": "eu reciclei hoje"
+        },
+        {
+          "text": "fechei a torneira ao escovar os dentes"
+        },
+        {
+          "text": "apaguei as luzes"
+        },
+        {
+          "text": "plantei uma muda"
+        },
+        {
+          "text": "quero registrar uma acao sustentavel"
+        },
+        {
+          "text": "completei uma acao sustentavel"
+        },
+        {
+          "text": "separei o lixo reciclavel"
         }
       ]
     },
@@ -644,7 +734,10 @@
             "economizar agua",
             "economizar água",
             "poupar agua",
-            "torneira"
+            "torneira",
+            "fechar a torneira ao escovar os dentes",
+            "fechei a torneira",
+            "escovar os dentes sem torneira aberta"
           ]
         },
         {
@@ -654,7 +747,10 @@
             "luz",
             "apagar luz",
             "economizar energia",
-            "conta de luz"
+            "conta de luz",
+            "apaguei as luzes",
+            "reduzir energia em casa",
+            "economizei energia"
           ]
         },
         {
@@ -664,7 +760,10 @@
             "reciclagem",
             "separar lixo",
             "lixo reciclavel",
-            "lixo reciclável"
+            "lixo reciclável",
+            "separei o lixo reciclavel",
+            "separei reciclaveis",
+            "lixo reciclavel corretamente"
           ]
         },
         {
@@ -675,7 +774,10 @@
             "muda",
             "arvore",
             "árvore",
-            "cultivar"
+            "cultivar",
+            "plantei uma muda",
+            "cuidei de uma muda",
+            "cuidar de uma muda"
           ]
         }
       ]
@@ -715,6 +817,73 @@
           ]
         }
       ]
+    },
+    {
+      "entity": "missao_app",
+      "description": "Missao do app que pode ser concluida.",
+      "values": [
+        {
+          "value": "missao-conversar-soulai-hoje",
+          "synonyms": [
+            "conversar com a soulai hoje",
+            "conversar com soulai",
+            "falei com a soulai",
+            "conversar",
+            "missao conversar"
+          ]
+        },
+        {
+          "value": "missao-interagir-avatar",
+          "synonyms": [
+            "interagir com o avatar",
+            "missao do avatar",
+            "avatar",
+            "interagir avatar"
+          ]
+        },
+        {
+          "value": "missao-abrir-loja",
+          "synonyms": [
+            "abrir a loja",
+            "abri a loja",
+            "loja",
+            "missao loja"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "recompensa_app",
+      "description": "Recompensa especifica que pode ser resgatada.",
+      "values": [
+        {
+          "value": "recompensa-pontos",
+          "synonyms": [
+            "pacote de pontos soulai",
+            "pacote de pontos",
+            "pontos soulai",
+            "pontos"
+          ]
+        },
+        {
+          "value": "recompensa-item-exclusivo",
+          "synonyms": [
+            "item exclusivo para avatar",
+            "item exclusivo",
+            "item especial",
+            "avatar"
+          ]
+        },
+        {
+          "value": "recompensa-desconto-conta-luz",
+          "synonyms": [
+            "desconto na conta de luz",
+            "conta de luz",
+            "desconto",
+            "energia"
+          ]
+        }
+      ]
     }
   ],
   "metadata": {
@@ -732,7 +901,7 @@
           {
             "values": [
               {
-                "text": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado."
+                "text": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
               }
             ],
             "response_type": "text",
@@ -749,7 +918,7 @@
         ],
         "requer_follow_up": true,
         "follow_up": "Aguardar e-mail cadastrado ou pedido do usuário.",
-        "template_resposta": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado."
+        "template_resposta": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
       }
     },
     {
@@ -760,7 +929,7 @@
           {
             "values": [
               {
-                "text": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado ou escolha uma opção."
+                "text": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
               }
             ],
             "response_type": "text",
@@ -777,7 +946,7 @@
         ],
         "requer_follow_up": true,
         "follow_up": "Aguardar e-mail cadastrado ou pedido do usuário.",
-        "template_resposta": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado ou escolha uma opção."
+        "template_resposta": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
       },
       "previous_sibling": "bem_vindo"
     },
@@ -789,7 +958,7 @@
           {
             "values": [
               {
-                "text": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado."
+                "text": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
               }
             ],
             "response_type": "text",
@@ -809,7 +978,7 @@
         "requer_follow_up": true,
         "follow_up": "Aguardar o usuário informar e-mail ou nova solicitação.",
         "acao": "reiniciar_conversa",
-        "template_resposta": "Olá! Eu sou a SoulIA. Posso ajudar com missões, loja, avatar, recompensas, dicas sustentáveis e foguinho. Para carregar seus dados, me envie seu e-mail cadastrado."
+        "template_resposta": "Oi, eu sou a SoulIA.\n\nMe manda seu e-mail cadastrado para eu carregar seus dados.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável"
       },
       "previous_sibling": "saudacao"
     },
@@ -821,7 +990,7 @@
           {
             "values": [
               {
-                "text": "Perfeito, vamos criar seu cadastro. Me envie o e-mail que você quer usar."
+                "text": "Claro, vamos criar seu cadastro.\n\nMe envia o e-mail que você quer usar."
               }
             ],
             "response_type": "text",
@@ -838,13 +1007,76 @@
         ],
         "requer_follow_up": true,
         "follow_up": "Aguardar e-mail único para cadastro.",
-        "template_resposta": "Perfeito, vamos criar seu cadastro. Me envie o e-mail que você quer usar.",
+        "template_resposta": "Claro, vamos criar seu cadastro.\n\nMe envia o e-mail que você quer usar.",
         "acao": "solicitar_cadastro_usuario",
-        "template_email_invalido": "Não consegui identificar um e-mail válido para cadastro. Pode enviar algo como nome@email.com?",
-        "template_email_ja_cadastrado": "Esse e-mail já está cadastrado. Você pode entrar com {{email_usuario}} ou usar outro e-mail para criar uma nova conta.",
-        "template_cadastro_sucesso": "Cadastro criado com sucesso. Boas-vindas à SoulIA, {{nome_usuario}}! Seu e-mail {{email_usuario}} já está ativo. Você começou no nível {{nivel_usuario}}, com {{moedas_usuario}} moedas e o avatar {{avatar_nome}}."
+        "template_email_invalido": "Hmm, não consegui reconhecer esse e-mail.\n\nMe envia no formato nome@email.com?",
+        "template_email_ja_cadastrado": "Esse e-mail já está cadastrado por aqui.\n\nE-mail: {{email_usuario}}\n\nVocê pode entrar com ele ou me mandar outro e-mail para criar uma nova conta.",
+        "template_cadastro_sucesso": "Pronto, cadastro criado.\n\nBoas-vindas, {{nome_usuario}}.\nSeu e-mail {{email_usuario}} já está ativo.\n\nVocê começou no nível {{nivel_usuario}}, com {{moedas_usuario}} moedas, e seu avatar {{avatar_nome}} já está te esperando.",
+        "cadastro_pendente": true
       },
       "previous_sibling": "reiniciar_conversa"
+    },
+    {
+      "type": "standard",
+      "title": "Cadastrar usuario por e-mail",
+      "conditions": "$cadastro_pendente == true && @sys-email",
+      "dialog_node": "cadastrar_usuario_email",
+      "previous_sibling": "pedir_email_cadastro",
+      "context": {
+        "intencao_identificada": "cadastro_usuario_email",
+        "dados_necessarios": [
+          "email_usuario"
+        ],
+        "requer_follow_up": true,
+        "follow_up": "Cadastrar e-mail unico no banco e dar boas-vindas.",
+        "acao": "cadastrar_usuario",
+        "cadastro_pendente": false,
+        "template_resposta": "Claro, vamos criar seu cadastro.\n\nMe envia o e-mail que você quer usar.",
+        "template_email_invalido": "Hmm, não consegui reconhecer esse e-mail.\n\nMe envia no formato nome@email.com?",
+        "template_email_ja_cadastrado": "Esse e-mail já está cadastrado por aqui.\n\nE-mail: {{email_usuario}}\n\nVocê pode entrar com ele ou me mandar outro e-mail para criar uma nova conta.",
+        "template_cadastro_sucesso": "Pronto, cadastro criado.\n\nBoas-vindas, {{nome_usuario}}.\nSeu e-mail {{email_usuario}} já está ativo.\n\nVocê começou no nível {{nivel_usuario}}, com {{moedas_usuario}} moedas, e seu avatar {{avatar_nome}} já está te esperando."
+      },
+      "output": {
+        "generic": [
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "<? $webhook_result_cadastrar_usuario_email != null ? $webhook_result_cadastrar_usuario_email.output_text : '' ?>"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_cadastrar_usuario_email != null"
+          },
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "Hmm, não consegui reconhecer esse e-mail.\n\nMe envia no formato nome@email.com?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_cadastrar_usuario_email"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "cadastrar_usuario",
+            "texto_usuario": "<? input.text ?>",
+            "email_usuario": "<? @sys-email.literal ?>",
+            "template_resposta": "Claro, vamos criar seu cadastro.\n\nMe envia o e-mail que você quer usar.",
+            "template_email_invalido": "Hmm, não consegui reconhecer esse e-mail.\n\nMe envia no formato nome@email.com?",
+            "template_email_ja_cadastrado": "Esse e-mail já está cadastrado por aqui.\n\nE-mail: {{email_usuario}}\n\nVocê pode entrar com ele ou me mandar outro e-mail para criar uma nova conta.",
+            "template_cadastro_sucesso": "Pronto, cadastro criado.\n\nBoas-vindas, {{nome_usuario}}.\nSeu e-mail {{email_usuario}} já está ativo.\n\nVocê começou no nível {{nivel_usuario}}, com {{moedas_usuario}} moedas, e seu avatar {{avatar_nome}} já está te esperando."
+          },
+          "result_variable": "webhook_result_cadastrar_usuario_email"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -852,13 +1084,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Encontrei seu perfil, {{nome_usuario}}. Você está no nível {{nivel_usuario}}, com {{xp_usuario}} XP, {{moedas_usuario}} moedas e {{dias_foguinho}} dia(s) de foguinho. Seu avatar {{avatar_nome}} está com humor {{avatar_humor}}. O que você quer fazer agora: ver missões, abrir loja, consultar avatar ou ver recompensas?"
+                "text": "<? $webhook_result_identificar_usuario != null ? $webhook_result_identificar_usuario.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_identificar_usuario != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei nenhum perfil para {{email_informado}}.\n\nConfere se o e-mail está certo e me manda de novo."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_identificar_usuario"
           }
         ]
       },
@@ -879,11 +1122,28 @@
         "requer_follow_up": true,
         "follow_up": "Perguntar qual fluxo deseja acessar depois de identificar o usuário.",
         "acao": "identificar_usuario",
-        "template_resposta": "Encontrei seu perfil, {{nome_usuario}}. Você está no nível {{nivel_usuario}}, com {{xp_usuario}} XP, {{moedas_usuario}} moedas e {{dias_foguinho}} dia(s) de foguinho. Seu avatar {{avatar_nome}} está com humor {{avatar_humor}}. O que você quer fazer agora: ver missões, abrir loja, consultar avatar ou ver recompensas?",
-        "template_sem_resultado": "Não encontrei dados para {{email_informado}}. Confira o e-mail cadastrado e me envie novamente.",
-        "template_email_invalido": "Não consegui identificar um e-mail válido. Pode me enviar o e-mail cadastrado? Exemplo: lyvia@soulai.com."
+        "template_resposta": "Achei seu perfil, {{nome_usuario}}.\n\nVocê está no nível {{nivel_usuario}}, com {{xp_usuario}} XP e {{moedas_usuario}} moedas.\nSeu foguinho está em {{dias_foguinho}} dia(s).\n\nSeu avatar {{avatar_nome}} está com humor {{avatar_humor}}.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável",
+        "template_sem_resultado": "Não encontrei nenhum perfil para {{email_informado}}.\n\nConfere se o e-mail está certo e me manda de novo.",
+        "template_email_invalido": "Não consegui reconhecer um e-mail válido.\n\nMe manda o e-mail cadastrado no formato nome@email.com.",
+        "cadastro_pendente": false
       },
-      "previous_sibling": "pedir_email_cadastro"
+      "previous_sibling": "cadastrar_usuario_email",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "identificar_usuario",
+            "texto_usuario": "<? input.text ?>",
+            "email_usuario": "<? @sys-email.literal ?>",
+            "template_resposta": "Achei seu perfil, {{nome_usuario}}.\n\nVocê está no nível {{nivel_usuario}}, com {{xp_usuario}} XP e {{moedas_usuario}} moedas.\nSeu foguinho está em {{dias_foguinho}} dia(s).\n\nSeu avatar {{avatar_nome}} está com humor {{avatar_humor}}.\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável",
+            "template_sem_resultado": "Não encontrei nenhum perfil para {{email_informado}}.\n\nConfere se o e-mail está certo e me manda de novo.",
+            "template_email_invalido": "Não consegui reconhecer um e-mail válido.\n\nMe manda o e-mail cadastrado no formato nome@email.com."
+          },
+          "result_variable": "webhook_result_identificar_usuario"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -891,13 +1151,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Resumo da sua conta, {{nome_usuario}}: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas, {{dias_foguinho}} dia(s) de foguinho e {{progresso_foguinho}}% de progresso hoje. Pelas ações registradas, você acumulou {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho. Quer ver missões, loja, avatar, recompensas ou dicas sustentáveis?"
+                "text": "<? $webhook_result_status_inicial != null ? $webhook_result_status_inicial.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_status_inicial != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei seu status agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_status_inicial"
           }
         ]
       },
@@ -918,11 +1189,26 @@
         "requer_follow_up": true,
         "follow_up": "Oferecer missões, loja, avatar, recompensas ou dicas.",
         "acao": "consultar_status",
-        "template_resposta": "Resumo da sua conta, {{nome_usuario}}: nível {{nivel_usuario}}, {{xp_usuario}} XP, {{moedas_usuario}} moedas, {{dias_foguinho}} dia(s) de foguinho e {{progresso_foguinho}}% de progresso hoje. Pelas ações registradas, você acumulou {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho. Quer ver missões, loja, avatar, recompensas ou dicas sustentáveis?",
+        "template_resposta": "Aqui está seu resumo, {{nome_usuario}}.\n\nVocê está no nível {{nivel_usuario}}, com {{xp_usuario}} XP e {{moedas_usuario}} moedas.\nSeu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje.\n\nPelas ações registradas, você acumulou:\n- {{pontos_acoes}} pontos\n- {{moedas_acoes}} moedas\n- {{foguinho_acoes}} ponto(s) de foguinho\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei seu status agora. Me envie seu e-mail cadastrado para recarregar seus dados."
       },
-      "previous_sibling": "identificar_usuario"
+      "previous_sibling": "identificar_usuario",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_status",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Aqui está seu resumo, {{nome_usuario}}.\n\nVocê está no nível {{nivel_usuario}}, com {{xp_usuario}} XP e {{moedas_usuario}} moedas.\nSeu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje.\n\nPelas ações registradas, você acumulou:\n- {{pontos_acoes}} pontos\n- {{moedas_acoes}} moedas\n- {{foguinho_acoes}} ponto(s) de foguinho\n\nSe quiser, posso te ajudar com:\n1. Ver suas missões\n2. Abrir a loja\n3. Ver seu avatar\n4. Consultar recompensas\n5. Ver seu foguinho\n6. Receber uma dica sustentável",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei seu status agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+          },
+          "result_variable": "webhook_result_status_inicial"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -930,13 +1216,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "{{nome_usuario}}, seu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje. Suas ações registradas somam {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho. Quer ver ações sustentáveis para manter a sequência?"
+                "text": "<? $webhook_result_login_foguinho != null ? $webhook_result_login_foguinho.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_login_foguinho != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei seu foguinho agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_login_foguinho"
           }
         ]
       },
@@ -955,11 +1252,26 @@
         "requer_follow_up": true,
         "follow_up": "Perguntar se o usuário quer ver ações sustentáveis.",
         "acao": "consultar_ofensiva",
-        "template_resposta": "{{nome_usuario}}, seu foguinho está em {{dias_foguinho}} dia(s), com {{progresso_foguinho}}% de progresso hoje. Suas ações registradas somam {{pontos_acoes}} pontos, {{moedas_acoes}} moedas e {{foguinho_acoes}} ponto(s) de foguinho. Quer ver ações sustentáveis para manter a sequência?",
+        "template_resposta": "Seu foguinho está assim, {{nome_usuario}}:\n\nSequência: {{dias_foguinho}} dia(s)\nProgresso de hoje: {{progresso_foguinho}}%\n\nSuas ações somam:\n- {{pontos_acoes}} pontos\n- {{moedas_acoes}} moedas\n- {{foguinho_acoes}} ponto(s) de foguinho\n\nQuer ver algumas ações sustentáveis para manter a sequência?",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei seu foguinho agora. Me envie seu e-mail cadastrado para recarregar seus dados."
       },
-      "previous_sibling": "status_inicial"
+      "previous_sibling": "status_inicial",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_ofensiva",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Seu foguinho está assim, {{nome_usuario}}:\n\nSequência: {{dias_foguinho}} dia(s)\nProgresso de hoje: {{progresso_foguinho}}%\n\nSuas ações somam:\n- {{pontos_acoes}} pontos\n- {{moedas_acoes}} moedas\n- {{foguinho_acoes}} ponto(s) de foguinho\n\nQuer ver algumas ações sustentáveis para manter a sequência?",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei seu foguinho agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+          },
+          "result_variable": "webhook_result_login_foguinho"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -967,13 +1279,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Estas são suas missões disponíveis:\n{{missoes}}\nQual missão você quer completar ou acompanhar agora?"
+                "text": "<? $webhook_result_ver_missoes != null ? $webhook_result_ver_missoes.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_ver_missoes != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei missões disponíveis agora. Quer tentar outra consulta?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_ver_missoes"
           }
         ]
       },
@@ -989,12 +1312,28 @@
         "requer_follow_up": true,
         "follow_up": "Aguardar escolha de missão ou próximo fluxo.",
         "acao": "consultar_missoes",
-        "template_resposta": "Estas são suas missões disponíveis:\n{{missoes}}\nQual missão você quer completar ou acompanhar agora?",
+        "template_resposta": "Estas são suas missões disponíveis:\n\n{{missoes}}\n\nQual delas você quer acompanhar ou completar agora?\n\nVocê também pode escolher:\n1. Abrir loja\n2. Ver avatar\n3. Voltar ao menu",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei missões disponíveis agora. Quer tentar outra consulta?",
-        "template_item_missao": "- {{titulo}}: {{descricao}}. Recompensa: {{recompensa_xp}} XP, {{recompensa_moedas}} moedas e {{pontos_ofensiva}} ponto(s) de foguinho. Progresso: {{progresso}}%. Status: {{status_missao}}."
+        "template_item_missao": "- {{titulo}}\n  {{descricao}}\n  Recompensa: {{recompensa_xp}} XP, {{recompensa_moedas}} moedas e {{pontos_ofensiva}} foguinho\n  Progresso: {{progresso}}%\n  Status: {{status_missao}}"
       },
-      "previous_sibling": "login_foguinho"
+      "previous_sibling": "login_foguinho",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_missoes",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Estas são suas missões disponíveis:\n\n{{missoes}}\n\nQual delas você quer acompanhar ou completar agora?\n\nVocê também pode escolher:\n1. Abrir loja\n2. Ver avatar\n3. Voltar ao menu",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei missões disponíveis agora. Quer tentar outra consulta?",
+            "template_item_missao": "- {{titulo}}\n  {{descricao}}\n  Recompensa: {{recompensa_xp}} XP, {{recompensa_moedas}} moedas e {{pontos_ofensiva}} foguinho\n  Progresso: {{progresso}}%\n  Status: {{status_missao}}"
+          },
+          "result_variable": "webhook_result_ver_missoes"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1002,13 +1341,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Para concluir uma missão, use a lista abaixo como referência:\n{{missoes}}\nQual missão você concluiu?"
+                "text": "<? $webhook_result_concluir_missao != null ? $webhook_result_concluir_missao.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_concluir_missao != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei essa missão ativa agora. Quer ver a lista de missões disponíveis?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_concluir_missao"
           }
         ]
       },
@@ -1018,18 +1368,43 @@
         "intencao_identificada": "concluir_missao",
         "dados_necessarios": [
           "usuario_id",
-          "missoes",
-          "missao_escolhida"
+          "missao_escolhida",
+          "xp_ganho",
+          "moedas_ganhas",
+          "foguinho_ganho"
         ],
         "requer_follow_up": true,
-        "follow_up": "Aguardar o usuário informar qual missão concluiu.",
-        "acao": "consultar_missoes",
-        "template_resposta": "Para concluir uma missão, use a lista abaixo como referência:\n{{missoes}}\nQual missão você concluiu?",
-        "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
-        "template_sem_resultado": "Não encontrei missões para concluir agora. Quer ver outra área?",
-        "template_item_missao": "- {{titulo}}: {{descricao}}. Recompensa: {{recompensa_xp}} XP, {{recompensa_moedas}} moedas e {{pontos_ofensiva}} ponto(s) de foguinho. Progresso: {{progresso}}%. Status: {{status_missao}}."
+        "follow_up": "Informar sucesso, missao ja concluida ou pedir nome da missao.",
+        "acao": "concluir_missao",
+        "template_resposta": "Pronto, marquei a missão {{missao_titulo}} como concluída.\n\nVocê ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
+        "template_sem_usuario": "Antes de concluir uma missão, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+        "template_sem_resultado": "Não encontrei essa missão ativa agora. Quer ver a lista de missões disponíveis?",
+        "template_item_missao": "- {{titulo}}\n  {{descricao}}\n  Recompensa: {{recompensa_xp}} XP, {{recompensa_moedas}} moedas e {{pontos_ofensiva}} foguinho\n  Progresso: {{progresso}}%\n  Status: {{status_missao}}",
+        "missao_escolhida": "<? @missao_app ?>",
+        "missao_escolhida_literal": "<? @missao_app.literal ?>",
+        "template_missao_nao_informada": "Qual missão você concluiu?\n\nVocê pode dizer, por exemplo:\n1. Concluí Conversar com a SoulAI hoje\n2. Concluí Interagir com o avatar\n3. Concluí Abrir a loja",
+        "template_missao_ja_concluida": "Essa missão já estava concluída: {{missao_titulo}}.\n\nMantive seus pontos sem duplicar recompensa."
       },
-      "previous_sibling": "ver_missoes"
+      "previous_sibling": "ver_missoes",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "concluir_missao",
+            "texto_usuario": "<? input.text ?>",
+            "missao_escolhida": "<? @missao_app ?>",
+            "missao_escolhida_literal": "<? @missao_app.literal ?>",
+            "template_resposta": "Pronto, marquei a missão {{missao_titulo}} como concluída.\n\nVocê ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
+            "template_sem_usuario": "Antes de concluir uma missão, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei essa missão ativa agora. Quer ver a lista de missões disponíveis?",
+            "template_missao_nao_informada": "Qual missão você concluiu?\n\nVocê pode dizer, por exemplo:\n1. Concluí Conversar com a SoulAI hoje\n2. Concluí Interagir com o avatar\n3. Concluí Abrir a loja",
+            "template_missao_ja_concluida": "Essa missão já estava concluída: {{missao_titulo}}.\n\nMantive seus pontos sem duplicar recompensa."
+          },
+          "result_variable": "webhook_result_concluir_missao"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1037,13 +1412,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Você tem {{moedas_usuario}} moedas. Estes itens estão disponíveis para o seu avatar {{avatar_nome}}:\n{{itens_avatar}}\nQuer resgatar algum item ou equipar um acessório?"
+                "text": "<? $webhook_result_loja != null ? $webhook_result_loja.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_loja != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei itens de loja agora. Quer tentar de novo depois?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_loja"
           }
         ]
       },
@@ -1061,12 +1447,28 @@
         "requer_follow_up": true,
         "follow_up": "Aguardar item para resgate ou pedido para equipar.",
         "acao": "consultar_loja",
-        "template_resposta": "Você tem {{moedas_usuario}} moedas. Estes itens estão disponíveis para o seu avatar {{avatar_nome}}:\n{{itens_avatar}}\nQuer resgatar algum item ou equipar um acessório?",
+        "template_resposta": "Você tem {{moedas_usuario}} moedas para usar na loja do avatar {{avatar_nome}}.\n\nOlha o que está disponível:\n\n{{itens_avatar}}\n\nQuer resgatar ou equipar algum item?\n\nOpções:\n1. Resgatar item\n2. Equipar item\n3. Ver avatar\n4. Voltar ao menu",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei itens de loja agora. Quer tentar de novo depois?",
-        "template_item_avatar": "- {{nome}} ({{tipo}}, {{raridade}}): custa {{preco}} moedas. Adquirido: {{adquirido_texto}}. Equipado: {{equipado_texto}}."
+        "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
       },
-      "previous_sibling": "concluir_missao"
+      "previous_sibling": "concluir_missao",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_loja",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Você tem {{moedas_usuario}} moedas para usar na loja do avatar {{avatar_nome}}.\n\nOlha o que está disponível:\n\n{{itens_avatar}}\n\nQuer resgatar ou equipar algum item?\n\nOpções:\n1. Resgatar item\n2. Equipar item\n3. Ver avatar\n4. Voltar ao menu",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei itens de loja agora. Quer tentar de novo depois?",
+            "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
+          },
+          "result_variable": "webhook_result_loja"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1074,13 +1476,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Vou tentar resgatar {{item_escolhido}} para o seu avatar. Se você tiver moedas suficientes, eu já deixo o item disponível para equipar."
+                "text": "<? $webhook_result_resgatar_item != null ? $webhook_result_resgatar_item.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_resgatar_item != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei esse item na loja.\n\nSe quiser, posso te mostrar a lista de itens disponíveis."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_resgatar_item"
           }
         ]
       },
@@ -1099,13 +1512,32 @@
         "acao": "resgatar_item",
         "item_escolhido": "<? @item_avatar ?>",
         "item_escolhido_literal": "<? @item_avatar.literal ?>",
-        "template_resposta": "{{item_nome}} foi resgatado com sucesso. Você ainda tem {{moedas_usuario}} moedas. Quer equipar agora?",
+        "template_resposta": "Consegui resgatar {{item_nome}}.\n\nSeu saldo agora é {{moedas_usuario}} moedas.\n\nQuer que eu equipe esse item no seu avatar?",
         "template_sem_usuario": "Antes de resgatar um item, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
-        "template_sem_resultado": "Não encontrei esse item na loja. Quer ver a lista de itens disponíveis?",
-        "template_saldo_insuficiente": "Você ainda não tem moedas suficientes para resgatar {{item_nome}}. Ele custa {{preco_item}} moedas e você tem {{moedas_usuario}}.",
-        "template_item_ja_adquirido": "{{item_nome}} já está no seu inventário. Quer equipar esse item agora?"
+        "template_sem_resultado": "Não encontrei esse item na loja.\n\nSe quiser, posso te mostrar a lista de itens disponíveis.",
+        "template_saldo_insuficiente": "Ainda não dá para resgatar {{item_nome}}.\n\nEle custa {{preco_item}} moedas, e você tem {{moedas_usuario}}.\n\nComplete algumas missões e tenta de novo depois.",
+        "template_item_ja_adquirido": "Você já tem {{item_nome}} no inventário.\n\nQuer que eu equipe esse item agora?"
       },
-      "previous_sibling": "loja"
+      "previous_sibling": "loja",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "resgatar_item",
+            "texto_usuario": "<? input.text ?>",
+            "item_escolhido": "<? @item_avatar ?>",
+            "item_escolhido_literal": "<? @item_avatar.literal ?>",
+            "template_resposta": "Consegui resgatar {{item_nome}}.\n\nSeu saldo agora é {{moedas_usuario}} moedas.\n\nQuer que eu equipe esse item no seu avatar?",
+            "template_sem_usuario": "Antes de resgatar um item, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei esse item na loja.\n\nSe quiser, posso te mostrar a lista de itens disponíveis.",
+            "template_saldo_insuficiente": "Ainda não dá para resgatar {{item_nome}}.\n\nEle custa {{preco_item}} moedas, e você tem {{moedas_usuario}}.\n\nComplete algumas missões e tenta de novo depois.",
+            "template_item_ja_adquirido": "Você já tem {{item_nome}} no inventário.\n\nQuer que eu equipe esse item agora?"
+          },
+          "result_variable": "webhook_result_resgatar_item"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1113,13 +1545,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Vou tentar equipar {{item_escolhido}} no seu avatar. Se o item ainda não estiver no inventário, verifico seu saldo antes."
+                "text": "<? $webhook_result_equipar_item != null ? $webhook_result_equipar_item.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_equipar_item != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei esse item.\n\nVocê pode escolher um destes:\n1. Bone\n2. Oculos\n3. Capa\n4. Fone futurista\n5. Mochila digital"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_equipar_item"
           }
         ]
       },
@@ -1141,14 +1584,161 @@
         "acao": "equipar_item",
         "item_escolhido": "<? @item_avatar ?>",
         "item_escolhido_literal": "<? @item_avatar.literal ?>",
-        "template_resposta": "Pronto! Equipei {{item_nome}} no avatar {{avatar_nome}}.",
+        "template_resposta": "Pronto, equipei {{item_nome}} no avatar {{avatar_nome}}.",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
-        "template_sem_resultado": "Não encontrei esse item para equipar. Você pode pedir Bone, Oculos, Capa, Fone futurista ou Mochila digital.",
-        "template_saldo_insuficiente": "Você ainda não tem moedas suficientes para equipar {{item_nome}}. Ele custa {{preco_item}} moedas e você tem {{moedas_usuario}}.",
-        "template_item_nao_informado": "Qual item você quer equipar? Você pode pedir Bone, Oculos, Capa, Fone futurista ou Mochila digital.",
-        "template_item_avatar": "- {{nome}} ({{tipo}}, {{raridade}}): custa {{preco}} moedas. Adquirido: {{adquirido_texto}}. Equipado: {{equipado_texto}}."
+        "template_sem_resultado": "Não encontrei esse item.\n\nVocê pode escolher um destes:\n1. Bone\n2. Oculos\n3. Capa\n4. Fone futurista\n5. Mochila digital",
+        "template_saldo_insuficiente": "Ainda não dá para equipar {{item_nome}}.\n\nEle custa {{preco_item}} moedas, e você tem {{moedas_usuario}}.\n\nComplete algumas missões para juntar mais moedas.",
+        "template_item_nao_informado": "Qual item você quer equipar?\n\nVocê pode escolher:\n1. Bone\n2. Oculos\n3. Capa\n4. Fone futurista\n5. Mochila digital",
+        "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
       },
-      "previous_sibling": "resgatar_item"
+      "previous_sibling": "resgatar_item",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "equipar_item",
+            "texto_usuario": "<? input.text ?>",
+            "item_escolhido": "<? @item_avatar ?>",
+            "item_escolhido_literal": "<? @item_avatar.literal ?>",
+            "template_resposta": "Pronto, equipei {{item_nome}} no avatar {{avatar_nome}}.",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei esse item.\n\nVocê pode escolher um destes:\n1. Bone\n2. Oculos\n3. Capa\n4. Fone futurista\n5. Mochila digital",
+            "template_saldo_insuficiente": "Ainda não dá para equipar {{item_nome}}.\n\nEle custa {{preco_item}} moedas, e você tem {{moedas_usuario}}.\n\nComplete algumas missões para juntar mais moedas.",
+            "template_item_nao_informado": "Qual item você quer equipar?\n\nVocê pode escolher:\n1. Bone\n2. Oculos\n3. Capa\n4. Fone futurista\n5. Mochila digital",
+            "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
+          },
+          "result_variable": "webhook_result_equipar_item"
+        }
+      ]
+    },
+    {
+      "type": "standard",
+      "title": "Status do avatar",
+      "conditions": "#status_avatar",
+      "dialog_node": "status_avatar",
+      "previous_sibling": "equipar_item",
+      "context": {
+        "intencao_identificada": "status_avatar",
+        "dados_necessarios": [
+          "usuario_id",
+          "avatar_nome",
+          "avatar_humor",
+          "nivel_relacionamento",
+          "itens_avatar",
+          "item_equipado"
+        ],
+        "requer_follow_up": true,
+        "follow_up": "Mostrar estado atual do avatar e itens equipados.",
+        "acao": "consultar_avatar",
+        "template_resposta": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento no nível {{nivel_relacionamento}}.\n\nItem equipado: {{item_equipado}}\n\nItens do avatar:\n\n{{itens_avatar}}\n\nQuer equipar ou resgatar algum item?",
+        "template_sem_usuario": "Antes de consultar seu avatar, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+        "template_sem_resultado": "Não encontrei os dados do seu avatar agora. Me envie seu e-mail cadastrado para recarregar seus dados.",
+        "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
+      },
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_avatar",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento no nível {{nivel_relacionamento}}.\n\nItem equipado: {{item_equipado}}\n\nItens do avatar:\n\n{{itens_avatar}}\n\nQuer equipar ou resgatar algum item?",
+            "template_sem_usuario": "Antes de consultar seu avatar, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei os dados do seu avatar agora. Me envie seu e-mail cadastrado para recarregar seus dados.",
+            "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Já adquirido: {{adquirido_texto}}\n  Equipado agora: {{equipado_texto}}"
+          },
+          "result_variable": "webhook_result_status_avatar"
+        }
+      ],
+      "output": {
+        "generic": [
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "<? $webhook_result_status_avatar != null ? $webhook_result_status_avatar.output_text : '' ?>"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_status_avatar != null"
+          },
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "Não encontrei os dados do seu avatar agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_status_avatar"
+          }
+        ]
+      }
+    },
+    {
+      "type": "standard",
+      "title": "Inventario",
+      "conditions": "#inventario",
+      "dialog_node": "inventario",
+      "previous_sibling": "status_avatar",
+      "context": {
+        "intencao_identificada": "inventario",
+        "dados_necessarios": [
+          "usuario_id",
+          "inventario",
+          "item_equipado"
+        ],
+        "requer_follow_up": true,
+        "follow_up": "Mostrar itens adquiridos e permitir equipar algum item.",
+        "acao": "consultar_inventario",
+        "template_resposta": "Seu inventário está assim:\n\nItem equipado: {{item_equipado}}\n\n{{inventario}}\n\nQuer equipar algum desses itens?",
+        "template_sem_usuario": "Antes de consultar seu inventário, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+        "template_sem_resultado": "Seu inventário ainda está vazio.\n\nQuer abrir a loja para ver os itens disponíveis?",
+        "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Equipado agora: {{equipado_texto}}"
+      },
+      "output": {
+        "generic": [
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "<? $webhook_result_inventario != null ? $webhook_result_inventario.output_text : '' ?>"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_inventario != null"
+          },
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "Seu inventário ainda está vazio.\n\nQuer abrir a loja para ver os itens disponíveis?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_inventario"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_inventario",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Seu inventário está assim:\n\nItem equipado: {{item_equipado}}\n\n{{inventario}}\n\nQuer equipar algum desses itens?",
+            "template_sem_usuario": "Antes de consultar seu inventário, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Seu inventário ainda está vazio.\n\nQuer abrir a loja para ver os itens disponíveis?",
+            "template_item_avatar": "- {{nome}}\n  Tipo: {{tipo}}\n  Raridade: {{raridade}}\n  Preço: {{preco}} moedas\n  Equipado agora: {{equipado_texto}}"
+          },
+          "result_variable": "webhook_result_inventario"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1156,17 +1746,28 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento nível {{nivel_relacionamento}}. Item equipado: {{item_equipado}}. Quer abrir a loja, equipar outro item ou ver missões?"
+                "text": "<? $webhook_result_interagir_avatar != null ? $webhook_result_interagir_avatar.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_interagir_avatar != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei a missão de avatar agora. Posso consultar suas missões ou seu avatar."
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_interagir_avatar"
           }
         ]
       },
-      "conditions": "#interagir_avatar || #status_avatar",
+      "conditions": "#interagir_avatar",
       "dialog_node": "interagir_avatar",
       "context": {
         "intencao_identificada": "interagir_avatar",
@@ -1175,16 +1776,38 @@
           "avatar_nome",
           "avatar_humor",
           "nivel_relacionamento",
-          "item_equipado"
+          "missao_avatar",
+          "recompensa_xp",
+          "recompensa_moedas",
+          "pontos_ofensiva"
         ],
         "requer_follow_up": true,
-        "follow_up": "Oferecer loja, equipar item ou missões.",
-        "acao": "consultar_avatar",
-        "template_resposta": "Seu avatar {{avatar_nome}} está com humor {{avatar_humor}} e relacionamento nível {{nivel_relacionamento}}. Item equipado: {{item_equipado}}. Quer abrir a loja, equipar outro item ou ver missões?",
+        "follow_up": "Informar interação, progresso da missão e pontos acumulados.",
+        "acao": "interagir_avatar",
+        "template_resposta": "Conversei com {{avatar_nome}}.\n\nEle ficou com humor {{avatar_humor}}, e o relacionamento subiu para o nível {{nivel_relacionamento}}.\n\n{{mensagem_missao_avatar}}\n\nCom essa ação, você ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
-        "template_sem_resultado": "Não encontrei dados do avatar agora. Me envie seu e-mail cadastrado para recarregar seus dados."
+        "template_sem_resultado": "Não encontrei a missão de avatar agora. Posso consultar suas missões ou seu avatar.",
+        "template_missao_avatar_concluida": "Missão do avatar concluída com sucesso.",
+        "template_missao_avatar_ja_concluida": "A missão do avatar já estava concluída, então não dupliquei a recompensa."
       },
-      "previous_sibling": "equipar_item"
+      "previous_sibling": "inventario",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "interagir_avatar",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Conversei com {{avatar_nome}}.\n\nEle ficou com humor {{avatar_humor}}, e o relacionamento subiu para o nível {{nivel_relacionamento}}.\n\n{{mensagem_missao_avatar}}\n\nCom essa ação, você ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei a missão de avatar agora. Posso consultar suas missões ou seu avatar.",
+            "template_missao_avatar_concluida": "Missão do avatar concluída com sucesso.",
+            "template_missao_avatar_ja_concluida": "A missão do avatar já estava concluída, então não dupliquei a recompensa."
+          },
+          "result_variable": "webhook_result_interagir_avatar"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1192,13 +1815,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Você tem {{moedas_usuario}} moedas. Estas recompensas estão disponíveis:\n{{recompensas}}\nQuer detalhes de alguma recompensa ou prefere ver a loja do avatar?"
+                "text": "<? $webhook_result_recompensas != null ? $webhook_result_recompensas.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_recompensas != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei recompensas disponíveis agora. Quer ver a loja ou missões?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_recompensas"
           }
         ]
       },
@@ -1214,12 +1848,99 @@
         "requer_follow_up": true,
         "follow_up": "Aguardar escolha de recompensa ou próximo fluxo.",
         "acao": "consultar_recompensas",
-        "template_resposta": "Você tem {{moedas_usuario}} moedas. Estas recompensas estão disponíveis:\n{{recompensas}}\nQuer detalhes de alguma recompensa ou prefere ver a loja do avatar?",
+        "template_resposta": "Você tem {{moedas_usuario}} moedas.\n\nEstas recompensas estão disponíveis:\n\n{{recompensas}}\n\nQuer ver alguma delas ou prefere voltar para a loja do avatar?\n\nOpções:\n1. Abrir loja\n2. Ver missões\n3. Voltar ao menu",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei recompensas disponíveis agora. Quer ver a loja ou missões?",
-        "template_item_recompensa": "- {{nome}} ({{tipo}}): custa {{custo}} moedas. {{descricao}} Resgatada: {{resgatada_texto}}."
+        "template_item_recompensa": "- {{nome}}\n  Tipo: {{tipo}}\n  Custo: {{custo}} moedas\n  {{descricao}}\n  Já resgatada: {{resgatada_texto}}"
       },
-      "previous_sibling": "interagir_avatar"
+      "previous_sibling": "interagir_avatar",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_recompensas",
+            "texto_usuario": "<? input.text ?>",
+            "template_resposta": "Você tem {{moedas_usuario}} moedas.\n\nEstas recompensas estão disponíveis:\n\n{{recompensas}}\n\nQuer ver alguma delas ou prefere voltar para a loja do avatar?\n\nOpções:\n1. Abrir loja\n2. Ver missões\n3. Voltar ao menu",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei recompensas disponíveis agora. Quer ver a loja ou missões?",
+            "template_item_recompensa": "- {{nome}}\n  Tipo: {{tipo}}\n  Custo: {{custo}} moedas\n  {{descricao}}\n  Já resgatada: {{resgatada_texto}}"
+          },
+          "result_variable": "webhook_result_recompensas"
+        }
+      ]
+    },
+    {
+      "type": "standard",
+      "title": "Resgatar recompensa",
+      "conditions": "#resgatar_recompensa",
+      "dialog_node": "resgatar_recompensa",
+      "previous_sibling": "recompensas",
+      "context": {
+        "intencao_identificada": "resgatar_recompensa",
+        "dados_necessarios": [
+          "usuario_id",
+          "recompensa_escolhida",
+          "moedas_usuario"
+        ],
+        "requer_follow_up": true,
+        "follow_up": "Informar sucesso, saldo insuficiente, recompensa ja resgatada ou pedir recompensa.",
+        "acao": "resgatar_recompensa",
+        "recompensa_escolhida": "<? @recompensa_app ?>",
+        "recompensa_tipo": "<? @recompensa_tipo ?>",
+        "template_resposta": "Pronto, resgatei {{recompensa_nome}}.\n\nSeu saldo agora é {{moedas_usuario}} moedas.",
+        "template_sem_usuario": "Antes de resgatar uma recompensa, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+        "template_sem_resultado": "Não encontrei essa recompensa disponível agora. Quer ver a lista de recompensas?",
+        "template_recompensa_nao_informada": "Qual recompensa você quer resgatar?\n\nVocê pode escolher:\n1. Pacote de pontos SoulAI\n2. Item exclusivo para avatar\n3. Desconto na conta de luz",
+        "template_saldo_insuficiente": "Ainda não dá para resgatar {{recompensa_nome}}.\n\nEla custa {{recompensa_custo}} moedas, e você tem {{moedas_usuario}}.\n\nComplete missões ou ações sustentáveis para juntar mais moedas.",
+        "template_recompensa_ja_resgatada": "Você já resgatou {{recompensa_nome}}.\n\nSeu saldo continua em {{moedas_usuario}} moedas."
+      },
+      "output": {
+        "generic": [
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "<? $webhook_result_resgatar_recompensa != null ? $webhook_result_resgatar_recompensa.output_text : '' ?>"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_resgatar_recompensa != null"
+          },
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "Não encontrei essa recompensa disponível agora. Quer ver a lista de recompensas?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_resgatar_recompensa"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "resgatar_recompensa",
+            "texto_usuario": "<? input.text ?>",
+            "recompensa_escolhida": "<? @recompensa_app ?>",
+            "recompensa_escolhida_literal": "<? @recompensa_app.literal ?>",
+            "recompensa_tipo": "<? @recompensa_tipo ?>",
+            "template_resposta": "Pronto, resgatei {{recompensa_nome}}.\n\nSeu saldo agora é {{moedas_usuario}} moedas.",
+            "template_sem_usuario": "Antes de resgatar uma recompensa, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei essa recompensa disponível agora. Quer ver a lista de recompensas?",
+            "template_recompensa_nao_informada": "Qual recompensa você quer resgatar?\n\nVocê pode escolher:\n1. Pacote de pontos SoulAI\n2. Item exclusivo para avatar\n3. Desconto na conta de luz",
+            "template_saldo_insuficiente": "Ainda não dá para resgatar {{recompensa_nome}}.\n\nEla custa {{recompensa_custo}} moedas, e você tem {{moedas_usuario}}.\n\nComplete missões ou ações sustentáveis para juntar mais moedas.",
+            "template_recompensa_ja_resgatada": "Você já resgatou {{recompensa_nome}}.\n\nSeu saldo continua em {{moedas_usuario}} moedas."
+          },
+          "result_variable": "webhook_result_resgatar_recompensa"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1227,13 +1948,24 @@
       "output": {
         "generic": [
           {
+            "response_type": "text",
             "values": [
               {
-                "text": "Estas ações sustentáveis estão no banco e mostram se você já realizou cada uma:\n{{acoes_sustentaveis}}\nQuer focar em água, energia, reciclagem ou plantio?"
+                "text": "<? $webhook_result_dicas_sustentaveis != null ? $webhook_result_dicas_sustentaveis.output_text : '' ?>"
               }
             ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_dicas_sustentaveis != null"
+          },
+          {
             "response_type": "text",
-            "selection_policy": "sequential"
+            "values": [
+              {
+                "text": "Não encontrei ações sustentáveis agora. Quer consultar missões?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_dicas_sustentaveis"
           }
         ]
       },
@@ -1249,12 +1981,97 @@
         "requer_follow_up": true,
         "follow_up": "Aguardar categoria de ação sustentável.",
         "acao": "consultar_dicas",
-        "template_resposta": "Estas ações sustentáveis estão no banco e mostram se você já realizou cada uma:\n{{acoes_sustentaveis}}\nQuer focar em água, energia, reciclagem ou plantio?",
+        "template_resposta": "Tenho estas ações sustentáveis para você:\n\n{{acoes_sustentaveis}}\n\nQuer focar em qual tema?\n1. Água\n2. Energia\n3. Reciclagem\n4. Plantio",
         "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
         "template_sem_resultado": "Não encontrei ações sustentáveis agora. Quer consultar missões?",
-        "template_item_acao": "- {{titulo}} ({{categoria}}): vale {{valor_xp}} XP, {{valor_moedas}} moedas e {{valor_ofensiva}} ponto(s) de foguinho. Realizada por você: {{realizada_texto}}."
+        "template_item_acao": "- {{titulo}}\n  Categoria: {{categoria}}\n  Vale: {{valor_xp}} XP, {{valor_moedas}} moedas e {{valor_ofensiva}} foguinho\n  Você já fez: {{realizada_texto}}"
       },
-      "previous_sibling": "recompensas"
+      "previous_sibling": "resgatar_recompensa",
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "consultar_dicas",
+            "texto_usuario": "<? input.text ?>",
+            "categoria_acao": "<? @acao_sustentavel ?>",
+            "template_resposta": "Tenho estas ações sustentáveis para você:\n\n{{acoes_sustentaveis}}\n\nQuer focar em qual tema?\n1. Água\n2. Energia\n3. Reciclagem\n4. Plantio",
+            "template_sem_usuario": "Antes de consultar seus dados, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei ações sustentáveis agora. Quer consultar missões?",
+            "template_item_acao": "- {{titulo}}\n  Categoria: {{categoria}}\n  Vale: {{valor_xp}} XP, {{valor_moedas}} moedas e {{valor_ofensiva}} foguinho\n  Você já fez: {{realizada_texto}}"
+          },
+          "result_variable": "webhook_result_dicas_sustentaveis"
+        }
+      ]
+    },
+    {
+      "type": "standard",
+      "title": "Registrar acao sustentavel",
+      "conditions": "#registrar_acao_sustentavel",
+      "dialog_node": "registrar_acao_sustentavel",
+      "previous_sibling": "dicas_sustentaveis",
+      "context": {
+        "intencao_identificada": "registrar_acao_sustentavel",
+        "dados_necessarios": [
+          "usuario_id",
+          "acao_sustentavel",
+          "xp_ganho",
+          "moedas_ganhas"
+        ],
+        "requer_follow_up": true,
+        "follow_up": "Registrar acao e informar pontos acumulados.",
+        "acao": "registrar_acao_sustentavel",
+        "acao_sustentavel": "<? @acao_sustentavel ?>",
+        "template_resposta": "Boa. Registrei: {{acao_titulo}}.\n\nVocê ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
+        "template_sem_usuario": "Antes de registrar sua ação, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+        "template_sem_resultado": "Não encontrei essa ação sustentável agora. Quer ver a lista de ações disponíveis?",
+        "template_acao_nao_informada": "Qual ação sustentável você fez?\n\nVocê pode dizer, por exemplo:\n1. Fechei a torneira\n2. Apaguei as luzes\n3. Separei o lixo reciclável\n4. Plantei uma muda",
+        "template_acao_ja_registrada": "Essa ação já foi registrada hoje: {{acao_titulo}}.\n\nMantive seus pontos sem duplicar recompensa."
+      },
+      "output": {
+        "generic": [
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "<? $webhook_result_registrar_acao_sustentavel != null ? $webhook_result_registrar_acao_sustentavel.output_text : '' ?>"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "$webhook_result_registrar_acao_sustentavel != null"
+          },
+          {
+            "response_type": "text",
+            "values": [
+              {
+                "text": "Não encontrei essa ação sustentável agora. Quer ver a lista de ações disponíveis?"
+              }
+            ],
+            "selection_policy": "sequential",
+            "conditions": "output.webhook_error.webhook_result_registrar_acao_sustentavel"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "name": "main_webhook",
+          "type": "webhook",
+          "parameters": {
+            "session_id": "<? $system.session_id ?>",
+            "acao": "registrar_acao_sustentavel",
+            "texto_usuario": "<? input.text ?>",
+            "acao_sustentavel": "<? @acao_sustentavel ?>",
+            "acao_sustentavel_literal": "<? @acao_sustentavel.literal ?>",
+            "template_resposta": "Boa. Registrei: {{acao_titulo}}.\n\nVocê ganhou:\n- {{xp_ganho}} XP\n- {{moedas_ganhas}} moedas\n- {{foguinho_ganho}} ponto(s) de foguinho\n\nAgora você tem {{xp_usuario}} XP e {{moedas_usuario}} moedas.",
+            "template_sem_usuario": "Antes de registrar sua ação, preciso do seu e-mail cadastrado. Qual é o seu e-mail?",
+            "template_sem_resultado": "Não encontrei essa ação sustentável agora. Quer ver a lista de ações disponíveis?",
+            "template_acao_nao_informada": "Qual ação sustentável você fez?\n\nVocê pode dizer, por exemplo:\n1. Fechei a torneira\n2. Apaguei as luzes\n3. Separei o lixo reciclável\n4. Plantei uma muda",
+            "template_acao_ja_registrada": "Essa ação já foi registrada hoje: {{acao_titulo}}.\n\nMantive seus pontos sem duplicar recompensa."
+          },
+          "result_variable": "webhook_result_registrar_acao_sustentavel"
+        }
+      ]
     },
     {
       "type": "standard",
@@ -1264,7 +2081,7 @@
           {
             "values": [
               {
-                "text": "Até logo! Encerrei esta sessão. Quando quiser voltar, diga olá ou envie seu e-mail cadastrado para começarmos de novo."
+                "text": "Fechado, encerrei esta sessão.\n\nQuando quiser voltar, é só dizer olá ou me mandar seu e-mail cadastrado."
               }
             ],
             "response_type": "text",
@@ -1283,9 +2100,9 @@
         "requer_follow_up": false,
         "follow_up": "",
         "acao": "encerrar_sessao",
-        "template_resposta": "Até logo! Encerrei esta sessão. Quando quiser voltar, diga olá ou envie seu e-mail cadastrado para começarmos de novo."
+        "template_resposta": "Fechado, encerrei esta sessão.\n\nQuando quiser voltar, é só dizer olá ou me mandar seu e-mail cadastrado."
       },
-      "previous_sibling": "dicas_sustentaveis"
+      "previous_sibling": "registrar_acao_sustentavel"
     },
     {
       "type": "standard",
@@ -1295,7 +2112,7 @@
           {
             "values": [
               {
-                "text": "Posso ajudar com missões, loja, avatar, foguinho, recompensas ou dicas sustentáveis. Se ainda não carreguei seus dados, me envie seu e-mail cadastrado. O que você quer fazer agora?"
+                "text": "Acho que não peguei direitinho.\n\nPosso te ajudar com:\n1. Missões\n2. Loja\n3. Avatar\n4. Foguinho\n5. Recompensas\n6. Dicas sustentáveis\n\nSe eu ainda não carreguei seus dados, me manda seu e-mail cadastrado."
               }
             ],
             "response_type": "text",
@@ -1313,7 +2130,7 @@
         ],
         "requer_follow_up": true,
         "follow_up": "Aguardar uma opção: missões, loja, avatar, foguinho, recompensas, dicas ou e-mail.",
-        "template_resposta": "Posso ajudar com missões, loja, avatar, foguinho, recompensas ou dicas sustentáveis. Se ainda não carreguei seus dados, me envie seu e-mail cadastrado. O que você quer fazer agora?"
+        "template_resposta": "Acho que não peguei direitinho.\n\nPosso te ajudar com:\n1. Missões\n2. Loja\n3. Avatar\n4. Foguinho\n5. Recompensas\n6. Dicas sustentáveis\n\nSe eu ainda não carreguei seus dados, me manda seu e-mail cadastrado."
       },
       "previous_sibling": "despedida"
     }
@@ -1329,5 +2146,17 @@
   "learning_opt_out": false,
   "language": "pt-br",
   "description": "Dialogo SoulIA v2 para Java: mensagens no Watson, retornos com intencao/dados/acao para Node-RED, follow-ups, reinicio e encerramento por inatividade.",
-  "name": "SoulIA-dialog-java-db-v2"
+  "name": "SoulIA-dialog-java-db-v2",
+  "webhooks": [
+    {
+      "name": "main_webhook",
+      "url": "https://femur-overlying-pegboard.ngrok-free.dev/watson/action",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
+  ]
 }
