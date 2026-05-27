@@ -15,6 +15,11 @@
 Projeto acadêmico desenvolvido para o <b>Challenge FIAP 2026</b>, criando uma proposta de avatar inteligente para a plataforma <b>SoulUp</b>.
 </p>
 
+<p align="center">
+  <b>Site pensado para acessibilidade</b><br>
+  O projeto usa aria-label e aria-expanded para ajudar na navegação por leitores de tela.
+</p>
+
 ---
 
 ## 💡 Sobre o projeto
@@ -122,7 +127,7 @@ HTML5 • CSS3 • JavaScript • Font Awesome • Google Fonts • GitHub
 ## 🖼️ Representação do projeto
 
 <p align="center">
-  <video src="./assets/media/avatar_hero.mov" width="260" autoplay muted loop controls>
+  <video src="./assets/media/avatar_hero.mp4" width="260" autoplay muted loop controls>
     Seu navegador não suporta vídeo.
   </video>
   <br>
@@ -158,7 +163,7 @@ O projeto também usa vídeos e imagens locais para representar melhor a soluç�
 ┃ ┗ 📂 media <br>
 ┃   ┣ 📄 logo-soulup.png <br>
 ┃   ┣ 📄 icone.png <br>
-┃   ┣ 📄 avatar_hero.mov <br>
+┃   ┣ 📄 avatar_hero.mp4 <br>
 ┃   ┣ 📄 mockup_celular_chat.mp4 <br>
 ┃   ┗ 📄 fotos das integrantes <br>
 </p>
